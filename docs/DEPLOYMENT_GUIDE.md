@@ -26,10 +26,11 @@ FounderReach uses a two-service architecture with zero paid API keys:
 
 ## 3. Deploy Frontend (Vercel)
 1. In Vercel, import the same GitHub repository with:
-   - **Root Directory:** `.` (monorepo root) or `apps/web`
-   - **Build Command:** `npm run build --workspace=@founderreach/shared && npm run build --workspace=@founderreach/web`
+   - **Root Directory:** `.` (repository root — required so npm workspaces can build `packages/shared` before `apps/web`)
+   - **Install Command:** `npm ci`
+   - **Build Command:** `npm run build:web` (runs `npm run build --workspace=@founderreach/shared && npm run build --workspace=@founderreach/web`)
    - **Output Directory:** `apps/web/dist`
-   - [apps/web/vercel.json](../apps/web/vercel.json) handles SPA client-side route rewrites (`/app/*`).
+   - Root [vercel.json](../vercel.json) configures these commands and SPA client-side route rewrites (`/app/*`).
 2. Add Vercel Environment Variable:
    - `VITE_API_URL=https://<your-api>.onrender.com/api`
 3. Update `CORS_ORIGIN` on Render to match your live Vercel URL (`https://<your-app>.vercel.app`).

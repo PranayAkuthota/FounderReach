@@ -14,7 +14,7 @@
 - [x] **Explainable Matching Engine:** Deterministic 6-dimension weighted scoring (`30/20/20/15/10/5`) with separate confidence scoring and missing-data transparency.
 - [x] **Evidence-First Email Studio & Safe Test Send:** Evidence manifest, deterministic + optional Ollama composer, autosave, overwrite protection, and `SAFE_TEST_SEND_ONLY=true` blocking real founder recipients.
 - [x] **Outreach Pipeline, Dashboard & Settings:** Table + Kanban pipeline across 8 stages, private notes, follow-up dates, chronological timeline, Recharts dashboard, and secret-free settings view.
-- [x] **Deployment Manifests Ready:** `render.yaml`, `apps/web/vercel.json`, `.env.example`, and `docs/DEPLOYMENT_GUIDE.md`.
+- [x] **Deployment Manifests Ready:** `render.yaml`, `vercel.json`, `.env.example`, and `docs/DEPLOYMENT_GUIDE.md`.
 - [x] **Assignment Documentation Complete:** `docs/METHODOLOGY_DOC.md` (exact 9 required headings in order) and `README.md`.
 
 ---
@@ -28,7 +28,7 @@
 2. **Deploy Backend & Frontend (Render + Vercel)**
    - Follow [docs/DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md):
      - Provision Render Blueprint (`render.yaml`) with PostgreSQL, set strong `JWT_SECRET`, set `CORS_ORIGIN` to the Vercel URL, keep `SAFE_TEST_SEND_ONLY=true`, run `npx prisma migrate deploy`, and run `npm --workspace=@founderreach/api run db:seed:prod`.
-     - Deploy `apps/web` on Vercel (`VITE_API_URL=https://<your-render-api>.onrender.com/api`).
+     - Deploy on Vercel with **Root Directory `.`**, **Build Command `npm run build:web`**, **Output Directory `apps/web/dist`**, and `VITE_API_URL=https://<your-render-api>.onrender.com/api`.
    - Optionally configure SMTP env vars on Render if you want live inbox delivery during your self-only test-send demo (otherwise `LOCAL_PREVIEW` logs receipts in PostgreSQL).
 
 3. **Execute Live Browser Sanity Walkthrough & Capture Screenshots**

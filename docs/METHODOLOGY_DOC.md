@@ -174,8 +174,8 @@ FounderReach is organized as an npm workspaces TypeScript monorepo (`packages/sh
 | **Frontend (`apps/web`)** | React 18, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Recharts, Lucide Icons | Fast SPA iteration, typed query caching and optimistic/invalidated state synchronization, responsive SaaS layout, and lightweight SVG charting for outreach analytics. |
 | **Backend (`apps/api`)** | Node.js, Express.js, TypeScript, Zod, bcrypt, `jsonwebtoken`, Multer, `pdf-parse`, Nodemailer | Clean modular route -> service -> Prisma repository separation with strict per-user `userId` isolation, centralized error handling, and Helmet/CORS/rate-limiting security controls. |
 | **Database & ORM** | PostgreSQL 16 + Prisma ORM | Relational schema modeling `User`, `CandidateProfile`, `Resume`, `Startup`, `Founder`, `FounderContact`, `Match`, `EmailDraft`, `OutreachStatus`, and `EmailActivity` across 7 versioned migrations (`npx prisma migrate deploy`). |
-| **Testing & Quality** | Vitest + Supertest (`apps/api`), ESLint, TypeScript `tsc`, Prettier | Fast API/DB integration testing against a dedicated `founderreach_test` PostgreSQL database (`10` test files, `31` tests covering auth, parsing, seed integrity, matching, email studio safety, outreach pipeline, and dashboard aggregation). |
-| **Deployment Configuration** | `render.yaml` (API + managed PostgreSQL) & `apps/web/vercel.json` (SPA rewrite) | Clean separation between static Vite frontend on Vercel and stateful Express + PostgreSQL service on Render. |
+| **Testing & Quality** | Vitest + Supertest (`apps/api`), ESLint, TypeScript `tsc`, Prettier | Fast API/DB integration testing against a dedicated `founderreach_test` PostgreSQL database (`10` test files, `33` tests covering auth, parsing, seed integrity, discovery confidence, matching, email studio safety, outreach pipeline, and dashboard aggregation). |
+| **Deployment Configuration** | `render.yaml` (API + managed PostgreSQL) & `vercel.json` (root monorepo SPA config) | Clean separation between static Vite frontend on Vercel and stateful Express + PostgreSQL service on Render. |
 
 ### High-Level Request & Data Flow
 
@@ -222,7 +222,7 @@ FounderReach is organized as an npm workspaces TypeScript monorepo (`packages/sh
 4. **No live web crawler or auto-refresh:** The curated `40`-startup / `72`-founder dataset represents a point-in-time snapshot (`lastVerifiedAt` recorded per entry). Founder transitions or new domain changes are not auto-crawled.
 5. **Local `LOCAL_PREVIEW` default without SMTP credentials:** Unless `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are populated, test sends record local preview receipts in PostgreSQL rather than delivering a real inbox message—intentional for zero-credential reliability, while keeping `SAFE_TEST_SEND_ONLY=true`.
 6. **Heuristic PDF extraction & rule matching trade-offs:** Local `pdf-parse` requires embedded text layers (no OCR for image-only scans), and deterministic matching avoids opaque embedding hallucinations at the cost of narrower synonym coverage.
-7. **Visual browser QA pending live deployment walkthrough:** Deployment manifests (`render.yaml`, `apps/web/vercel.json`) are committed on GitHub (`main`), while live Render/Vercel deployment and manual Chrome walkthrough + screenshot capture remain for final hosting setup because local `chrome_devtools` automation was unavailable.
+7. **Visual browser QA pending live deployment walkthrough:** Deployment manifests (`render.yaml`, `vercel.json`) are committed on GitHub (`main`), while live Render/Vercel deployment and manual Chrome walkthrough + screenshot capture remain for final hosting setup because local `chrome_devtools` automation was unavailable.
 
 ---
 

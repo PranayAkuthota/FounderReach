@@ -154,11 +154,11 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/founderreach_test?sc
 
 ## Deployment Instructions
 
-Deployment manifests are ready in [render.yaml](render.yaml) (API + PostgreSQL) and [apps/web/vercel.json](apps/web/vercel.json) (React SPA rewrite rules). Follow the step-by-step walkthrough in [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md):
+Deployment manifests are ready in [render.yaml](render.yaml) (API + PostgreSQL) and [vercel.json](vercel.json) (React SPA root monorepo config & rewrites). Follow the step-by-step walkthrough in [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md):
 
 1. Push the repository cleanly to GitHub (verify `.env` and `apps/api/.env` remain untracked).
 2. Create the Render Blueprint from `render.yaml`, set `CORS_ORIGIN` to your Vercel URL, confirm `SAFE_TEST_SEND_ONLY=true`, run `npx prisma migrate deploy`, and run `npm --workspace=@founderreach/api run db:seed:prod`.
-3. Deploy `apps/web` to Vercel with Root Directory `apps/web` and `VITE_API_URL=https://<your-render-service>.onrender.com/api`.
+3. Deploy on Vercel with **Root Directory: `.`**, **Install Command: `npm ci`**, **Build Command: `npm run build:web`**, **Output Directory: `apps/web/dist`**, and `VITE_API_URL=https://<your-render-service>.onrender.com/api`.
 4. Verify `/api/health` and complete a full live user walkthrough on the deployed URL.
 
 ---
