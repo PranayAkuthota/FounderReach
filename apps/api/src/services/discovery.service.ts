@@ -6,6 +6,7 @@ import {
   type FounderContactDTO,
   type FounderDetailDTO,
   type FounderQueryInput,
+  type FounderResearchInsightsDTO,
   type FounderSummaryDTO,
   type PaginatedResponse,
   type StartupDetailDTO,
@@ -371,6 +372,98 @@ export async function listFounders(
   };
 }
 
+function buildFounderResearchInsights(params: {
+  founderFullName: string;
+  domain: string;
+  startupLastVerifiedAt: Date;
+  almaMatersCount: number;
+  priorCompaniesCount: number;
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  personalSiteUrl: string | null;
+  xUrl: string | null;
+  sourcesCount: number;
+  primaryContact: FounderContactDTO | null;
+}): FounderResearchInsightsDTO {
+  const c = params.primaryContact;
+  const mxChecked = c?.mxValid !== null && c?.mxValid !== undefined;
+  const mxNote = mxChecked
+    ? c?.mxValid
+      ? `Domain DNS MX routing for ${c.domain} passed (${c.verifications[0]?.mailProvider ?? 'valid MX'}).`
+      : `Domain DNS MX lookup for ${c?.domain ?? params.domain} failed or returned no MX records.`
+    : `Domain DNS MX records for ${c?.domain ?? params.domain} have not been checked yet.`;
+
+  let confidenceExplanation = 'No sufficiently reliable founder email or pattern evidence has been recorded yet.';
+  if (c?.emailConfidence === 'PUBLICLY_LISTED') {
+    confidenceExplanation = `Classified as Publicly Listed because ${c.email} was explicitly published via ${c.discoveryMethod.toLowerCase().replace(/_/g, ' ')}${c.sourceUrl ? ` (${c.sourceUrl})` : ''}. ${mxNote}`;
+  } else if (c?.emailConfidence === 'INFERRED') {
+    const corroborated = c.discoveryMethod.includes('CORROBORATED')
+      ? ` Pattern is corroborated by public company/package email evidence (${c.sourceUrl ?? c.domain}), not individual mailbox verification.`
+      : ' Pattern is a naming hypothesis derived from the corporate domain only.';
+    confidenceExplanation = `Classified as Inferred (${c.patternUsed ?? '{first}@{domain}'} hypothesis).${corroborated} ${mxNote}`;
+  } else if (c?.emailConfidence === 'DOMAIN_VERIFIED') {
+    confidenceExplanation = `Classified as Domain Verified (MX Only): ${c.domain} has valid mail-routing records, but no personal email is published and no individual mailbox is verified.`;
+  } else if (c?.emailConfidence === 'MAILBOX_VERIFIED') {
+    confidenceExplanation = `Individual mailbox verified via ${c.discoveryMethod}.`;
+  } else {
+    confidenceExplanation = `Classified as Unknown: no verified or publicly published personal address was found on official channels for ${params.founderFullName}. ${mxNote}`;
+  }
+
+  const missingInfo: string[] = [];
+  if (!c?.email) missingInfo.push('Direct public personal email address not published');
+  if (c?.emailConfidence !== 'MAILBOX_VERIFIED') {
+    missingInfo.push('Individual mailbox existence has NOT been verified (SMTP probing disabled)');
+  }
+  if (!params.githubUrl) missingInfo.push('Public GitHub profile not linked');
+  if (!params.personalSiteUrl) missingInfo.push('Personal website or technical blog not linked');
+  if (!params.linkedinUrl) missingInfo.push('Direct LinkedIn profile URL not linked');
+  if (!params.xUrl) missingInfo.push('Public X/Twitter profile not linked');
+  if (params.sourcesCount < 2) missingInfo.push('Fewer than 2 independent public sources recorded');
+  if (params.almaMatersCount === 0) missingInfo.push('Educational background not publicly sourced');
+  if (params.priorCompaniesCount === 0) missingInfo.push('Prior work history before current startup not sourced');
+
+  const researchSuggestions: string[] = [];
+  if (!mxChecked) {
+    researchSuggestions.push(`Run live DNS MX check to confirm ${c?.domain ?? params.domain} mail routing.`);
+  }
+  if (!c || !c.isPubliclyListed) {
+    researchSuggestions.push(
+      'Check public npm/PyPI package manifests, official GitHub commit author headers, or personal blog contact pages.',
+    );
+  }
+  if (params.sourcesCount < 2) {
+    researchSuggestions.push(
+      'Cross-verify with Y Combinator directory, conference speaker bios, or official leadership press pages.',
+    );
+  }
+  researchSuggestions.push(
+    'Reference publicly verified product or role milestones cleanly in outreach; avoid guessing unverified personal traits.',
+  );
+
+  let suggestedNextAction = `Verify domain MX records for ${c?.domain ?? params.domain} before preparing a test draft.`;
+  if (!c?.email) {
+    suggestedNextAction = !mxChecked
+      ? `Run DNS MX check for ${params.domain}, then check public podcasts, developer blogs, or company contact pages before reaching out.`
+      : `Use official company contact/leadership links or verified social channels (${params.linkedinUrl || params.xUrl || params.startupLastVerifiedAt ? 'LinkedIn / X' : 'official website'}) rather than guessing an unverified inbox.`;
+  } else if (c.emailConfidence === 'PUBLICLY_LISTED' && !mxChecked) {
+    suggestedNextAction = `Run DNS MX check for ${c.domain} to confirm domain routing health alongside this publicly listed email.`;
+  } else if (c.emailConfidence === 'PUBLICLY_LISTED') {
+    suggestedNextAction = `Ready for personalized draft in Email Studio using verified public source (${c.sourceUrl ?? c.domain}).`;
+  } else if (mxChecked && c.mxValid) {
+    suggestedNextAction = `Domain accepts mail; corroborate ${c.email} against official company/OSS maintainer records before real-world use.`;
+  }
+
+  return {
+    confidenceExplanation,
+    verificationRuleSummary:
+      'DNS MX confirms only that the company domain accepts email. An Inferred address never becomes Verified without explicit publication or sanctioned mailbox verification.',
+    lastCheckedAt: (c?.verifiedAt ?? params.startupLastVerifiedAt.toISOString()),
+    missingInfo,
+    researchSuggestions,
+    suggestedNextAction,
+  };
+}
+
 export async function getFounderById(id: string): Promise<FounderDetailDTO> {
   const f = await prisma.founder.findUnique({
     where: { id },
@@ -402,6 +495,21 @@ export async function getFounderById(id: string): Promise<FounderDetailDTO> {
     throw new AppError('Founder not found', 404, 'FOUNDER_NOT_FOUND');
   }
 
+    const primaryContact = f.contacts[0] ? mapContactToDTO(f.contacts[0]) : null;
+  const researchInsights = buildFounderResearchInsights({
+    founderFullName: f.fullName,
+    domain: f.startup.domain,
+    startupLastVerifiedAt: f.startup.lastVerifiedAt,
+    almaMatersCount: f.almaMaters.length,
+    priorCompaniesCount: f.priorCompanies.length,
+    linkedinUrl: f.linkedinUrl,
+    githubUrl: f.githubUrl,
+    personalSiteUrl: f.personalSiteUrl,
+    xUrl: f.xUrl,
+    sourcesCount: f.sources.length,
+    primaryContact,
+  });
+
   return {
     id: f.id,
     firstName: f.firstName,
@@ -428,7 +536,7 @@ export async function getFounderById(id: string): Promise<FounderDetailDTO> {
       hqCity: f.startup.hqCity,
       websiteUrl: f.startup.websiteUrl,
     },
-    primaryContact: f.contacts[0] ? mapContactToDTO(f.contacts[0]) : null,
+    primaryContact,
     sourcesCount: f.sources.length,
     experiences: f.experiences.map((exp) => ({
       id: exp.id,
@@ -451,6 +559,7 @@ export async function getFounderById(id: string): Promise<FounderDetailDTO> {
     })),
     contacts: f.contacts.map(mapContactToDTO),
     startupFull: mapStartupSummary(f.startup),
+    researchInsights,
   };
 }
 

@@ -26,15 +26,15 @@ describe('Email discovery classification and domain helpers', () => {
     expect(isRoleAccountEmail(null)).toBe(false);
   });
 
-  it('never labels inferred pattern addresses as mailbox-verified after MX check', () => {
-    // Inferred + valid MX => DOMAIN_VERIFIED (NOT MAILBOX_VERIFIED or VERIFIED)
+  it('never turns inferred pattern addresses into verified addresses after MX check', () => {
+    // Inferred + valid MX => stays INFERRED (domain routing MX_VALID recorded separately, NOT verified!)
     const inferredValid = classifyPostMxConfidence({
       currentConfidence: 'INFERRED',
       isPubliclyListed: false,
       email: 'vivek@sarvam.ai',
       mxValid: true,
     });
-    expect(inferredValid.emailConfidence).toBe('DOMAIN_VERIFIED');
+    expect(inferredValid.emailConfidence).toBe('INFERRED');
     expect(inferredValid.verificationStatus).toBe('MX_VALID');
 
     // Inferred + invalid MX => stays INFERRED with MX_INVALID
@@ -57,14 +57,25 @@ describe('Email discovery classification and domain helpers', () => {
     expect(publicValid.emailConfidence).toBe('PUBLICLY_LISTED');
     expect(publicValid.verificationStatus).toBe('MX_VALID');
 
-    // Unknown (null email) stays UNKNOWN even if domain MX is valid
+    // Unknown (null email) + valid MX => DOMAIN_VERIFIED (domain routing confirmed, no mailbox known)
     const unknownValid = classifyPostMxConfidence({
       currentConfidence: 'UNKNOWN',
       isPubliclyListed: false,
       email: null,
       mxValid: true,
     });
-    expect(unknownValid.emailConfidence).toBe('UNKNOWN');
+    expect(unknownValid.emailConfidence).toBe('DOMAIN_VERIFIED');
+    expect(unknownValid.verificationStatus).toBe('MX_VALID');
+
+    // Unknown (null email) + failed MX => stays UNKNOWN
+    const unknownInvalid = classifyPostMxConfidence({
+      currentConfidence: 'UNKNOWN',
+      isPubliclyListed: false,
+      email: null,
+      mxValid: false,
+    });
+    expect(unknownInvalid.emailConfidence).toBe('UNKNOWN');
+    expect(unknownInvalid.verificationStatus).toBe('MX_INVALID');
   });
 });
 

@@ -213,6 +213,10 @@ async function loadPersonalizationContext(
       include: {
         startup: true,
         sources: { select: { label: true, url: true } },
+        experiences: {
+          orderBy: [{ isCurrent: 'desc' }, { startYear: 'desc' }],
+          select: { title: true, organization: true, highlights: true },
+        },
         contacts: { where: { isPrimary: true }, select: { email: true, domain: true } },
       },
     }),
@@ -269,6 +273,7 @@ async function loadPersonalizationContext(
         almaMaters: founder.almaMaters,
         priorCompanies: founder.priorCompanies,
         expertiseTags: founder.expertiseTags,
+        experiences: founder.experiences,
         sources: founder.sources,
         startup: {
           name: founder.startup.name,

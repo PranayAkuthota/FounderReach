@@ -12,8 +12,8 @@
 | **Total Indian Startups** | **40** |
 | **Total Founders** | **72** |
 | **Total Primary Contacts** | **72** |
-| **Publicly Listed Founder Emails** | **2** (`pranay@signoz.io`, `nikhil@appsmith.com`) |
-| **Inferred Pattern Hypotheses** | **50** (explicitly labeled `INFERRED`, never `VERIFIED`) |
+| **Publicly Listed Founder Emails** | **3** (`pranay@signoz.io`, `nikhil@appsmith.com`, `karan@composio.dev` on personal/official profiles) |
+| **Inferred Pattern Hypotheses** | **49** (explicitly labeled `INFERRED`, never promoted to verified after MX or package-maintainer metadata) |
 | **Unknown Contacts** | **20** (explicitly stored as `null` / `UNKNOWN`) |
 | **Domain Verified (MX)** | **0** at seed time (updated live on demand via DNS MX lookup) |
 | **Mailbox Verified** | **0** (no SMTP mailbox probing performed) |
@@ -69,5 +69,5 @@ All 40 startups and 72 founders were researched individually from **permitted pu
 ## 5. Data Quality Limitations
 
 1. **Bengaluru concentration (29/40):** Reflects India's real software/AI startup density, though emerging hubs (Pune, Jaipur, Kochi, Ahmedabad) are underrepresented in the initial 40-startup sample.
-2. **Email coverage:** Only 2 founders in the sample publish a direct email on public pages/developer posts (`PUBLICLY_LISTED`). Pattern hypotheses (`50` contacts) are hypotheses only and require domain MX verification + opt-in/provider verification before real production outreach.
+2. **Email coverage:** `3` founders have verified `PUBLICLY_LISTED` direct personal contact emails (`pranay@signoz.io`, `nikhil@appsmith.com`, `karan@composio.dev` via `kvaidya.com`). `49` pattern hypotheses (`INFERRED` — including cases corroborated by npm/PyPI package patterns without claiming verified direct founder contact) never upgrade to verified after DNS MX checks, and `20` late-stage founders remain honestly `UNKNOWN`.
 3. **Snapshot drift:** Startup stages, careers URLs, and leadership roles change over time; `lastVerifiedAt` (`2026-12-06`) tracks freshness so stale records can be re-verified periodically.

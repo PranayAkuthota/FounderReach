@@ -141,5 +141,13 @@ describe('Explainable Matching Engine (Unit Tests)', () => {
 
     expect(locationHeavy.score).toBeGreaterThan(defaultScored.score);
   });
+
+  it('requires an actual email (not merely a startup domain) for hasContactInfo coverage', () => {
+    const withEmail = makeTarget({ contacts: [{ email: 'karan@composio.dev', domain: 'composio.dev' }] });
+    const withoutEmail = makeTarget({ contacts: [{ email: null, domain: 'razorpay.com' }] });
+
+    expect(withEmail.hasContactInfo).toBe(true);
+    expect(withoutEmail.hasContactInfo).toBe(false);
+  });
 });
 

@@ -169,5 +169,29 @@ describe('Email Personalization Engine & Safety Guardrails (Unit Tests)', () => 
       }),
     ).toBe('me@example.in');
   });
+
+  it('uses documented founder experience highlights cleanly in MEDIUM drafts without inventing facts', () => {
+    const ctx = makeContext();
+    ctx.founder.experiences = [
+      {
+        title: 'Co-founder & CTO',
+        organization: 'Composio',
+        highlights: 'Architecting deterministic tool-execution sandboxes for AI agents',
+      },
+    ];
+
+    const draft = composeDeterministicEmail(ctx, {
+      purpose: 'BACKEND',
+      tone: 'CONCISE_DIRECT',
+      length: 'MEDIUM',
+    });
+
+    expect(
+      draft.explanation.founderFactsUsed.some((f) =>
+        f.includes('Architecting deterministic tool-execution sandboxes'),
+      ),
+    ).toBe(true);
+    expect(draft.body).toContain('deterministic tool-execution sandboxes');
+  });
 });
 

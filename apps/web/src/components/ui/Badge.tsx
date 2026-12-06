@@ -66,7 +66,7 @@ const contactConfidenceConfig: Record<
   { variant: BadgeProps['variant']; icon: React.ComponentType<{ className?: string }> }
 > = {
   PUBLICLY_LISTED: { variant: 'primary', icon: Globe },
-  DOMAIN_VERIFIED: { variant: 'success', icon: ShieldAlert },
+  DOMAIN_VERIFIED: { variant: 'warning', icon: ShieldAlert },
   INFERRED: { variant: 'warning', icon: Sparkles },
   MAILBOX_VERIFIED: { variant: 'success', icon: MailCheck },
   UNKNOWN: { variant: 'neutral', icon: HelpCircle },

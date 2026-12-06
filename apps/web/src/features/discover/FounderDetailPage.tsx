@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
   BookmarkPlus,
   Briefcase,
   Building2,
+  Compass,
   ExternalLink,
   Globe,
   GraduationCap,
@@ -203,6 +205,14 @@ export function FounderDetailPage() {
                   </Button>
                 </a>
               )}
+              {founder.xUrl && (
+                <a href={founder.xUrl} target="_blank" rel="noreferrer">
+                  <Button variant="outline" size="sm">
+                    X / Twitter
+                    <ExternalLink className="h-3 w-3" />
+                  </Button>
+                </a>
+              )}
             </div>
           </div>
         </CardHeader>
@@ -243,6 +253,11 @@ export function FounderDetailPage() {
                       <div>
                         <p className="text-sm font-medium text-foreground">{exp.title}</p>
                         <p className="text-xs text-muted-foreground">{exp.organization}</p>
+                        {exp.highlights && (
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                            {exp.highlights}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span>
@@ -325,7 +340,7 @@ export function FounderDetailPage() {
                 <>
                   <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Status</span>
+                      <span className="text-muted-foreground">Classification</span>
                       <ContactConfidenceBadge confidence={primary.emailConfidence} />
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -339,6 +354,16 @@ export function FounderDetailPage() {
                       <span className="font-mono text-foreground">{primary.domain}</span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">Domain MX Status</span>
+                      {primary.mxValid === true ? (
+                        <Badge variant="primary">MX Valid (Mailbox Unverified)</Badge>
+                      ) : primary.mxValid === false ? (
+                        <Badge variant="danger">MX Failed / Missing</Badge>
+                      ) : (
+                        <span className="text-muted-foreground">Not checked yet</span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-muted-foreground">Discovery</span>
                       <span className="text-foreground">{primary.discoveryMethod}</span>
                     </div>
@@ -348,6 +373,37 @@ export function FounderDetailPage() {
                         <span className="font-mono text-foreground">{primary.patternUsed}</span>
                       </div>
                     )}
+                    {primary.sourceUrl && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-muted-foreground">Evidence Source</span>
+                        <a
+                          href={primary.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          View source
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-muted-foreground">
+                        {primary.verifiedAt ? 'Last MX Check' : 'Source Researched'}
+                      </span>
+                      <span className="text-foreground">
+                        {founder.researchInsights.lastCheckedAt
+                          ? formatDate(founder.researchInsights.lastCheckedAt)
+                          : 'Unchecked'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="rounded-md border border-border bg-muted/10 p-3 text-xs leading-relaxed">
+                    <p className="font-medium text-foreground">Why this classification?</p>
+                    <p className="mt-1 text-muted-foreground">
+                      {founder.researchInsights.confidenceExplanation}
+                    </p>
                   </div>
 
                   <Button
@@ -396,6 +452,49 @@ export function FounderDetailPage() {
               ) : (
                 <p className="text-xs text-muted-foreground">No contact record present.</p>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Compass className="h-4 w-4 text-primary" />
+                Founder Research Panel
+              </CardTitle>
+              <CardDescription>
+                What is verified, what remains uncertain, and next public research steps
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              <div className="rounded-md border border-primary/20 bg-accent/40 p-3">
+                <p className="font-semibold text-foreground">Suggested Next Research Action</p>
+                <p className="mt-1 leading-relaxed text-foreground/90">
+                  {founder.researchInsights.suggestedNextAction}
+                </p>
+              </div>
+
+              {founder.researchInsights.missingInfo.length > 0 && (
+                <div>
+                  <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-foreground">
+                    <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+                    Missing / Unverified Information ({founder.researchInsights.missingInfo.length})
+                  </p>
+                  <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                    {founder.researchInsights.missingInfo.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div>
+                <p className="mb-1.5 font-semibold text-foreground">Ethical Research Checklist</p>
+                <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                  {founder.researchInsights.researchSuggestions.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </div>
             </CardContent>
           </Card>
 

@@ -60,8 +60,8 @@ export type ContactConfidence = z.infer<typeof ContactConfidenceSchema>;
 
 export const CONTACT_CONFIDENCE_LABELS: Record<ContactConfidence, string> = {
   PUBLICLY_LISTED: 'Publicly Listed',
-  INFERRED: 'Inferred',
-  DOMAIN_VERIFIED: 'Domain Verified (MX)',
+  INFERRED: 'Inferred (Pattern)',
+  DOMAIN_VERIFIED: 'Domain Verified (MX Only)',
   MAILBOX_VERIFIED: 'Mailbox Verified',
   UNKNOWN: 'Unknown',
 };
@@ -391,6 +391,15 @@ export interface FounderSummaryDTO {
   sourcesCount: number;
 }
 
+export interface FounderResearchInsightsDTO {
+  confidenceExplanation: string;
+  verificationRuleSummary: string;
+  lastCheckedAt: string | null;
+  missingInfo: string[];
+  researchSuggestions: string[];
+  suggestedNextAction: string;
+}
+
 export interface FounderDetailDTO extends FounderSummaryDTO {
   experiences: Array<{
     id: string;
@@ -413,6 +422,7 @@ export interface FounderDetailDTO extends FounderSummaryDTO {
   }>;
   contacts: FounderContactDTO[];
   startupFull: StartupSummaryDTO;
+  researchInsights: FounderResearchInsightsDTO;
 }
 
 export interface StartupSummaryDTO {

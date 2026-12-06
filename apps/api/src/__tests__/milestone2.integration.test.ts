@@ -106,8 +106,11 @@ describe('Milestone 2 — Real PostgreSQL Startup & Founder Discovery Integratio
       .get(`/api/founders/${kailash.id}`)
       .set('Authorization', `Bearer ${authToken}`);
     expect(detailRes.status).toBe(200);
-    expect(detailRes.body.founder.sources.length).toBeGreaterThanOrEqual(1);
+    expect(detailRes.body.founder.sources.length).toBeGreaterThanOrEqual(2);
     expect(detailRes.body.founder.experiences.length).toBeGreaterThanOrEqual(1);
+    expect(detailRes.body.founder.researchInsights).toBeDefined();
+    expect(detailRes.body.founder.researchInsights.confidenceExplanation).toContain('Inferred');
+    expect(detailRes.body.founder.researchInsights.suggestedNextAction).toBeTruthy();
 
     // Verify unknown contacts stay null email + UNKNOWN confidence
     const unknownFilter = await request(app)
@@ -136,7 +139,7 @@ describe('Milestone 2 — Real PostgreSQL Startup & Founder Discovery Integratio
     }));
 
     expect(updated.mxValid).toBe(true);
-    expect(updated.emailConfidence).toBe('DOMAIN_VERIFIED');
+    expect(updated.emailConfidence).toBe('INFERRED');
     expect(updated.verificationStatus).toBe('MX_VALID');
     expect(updated.verifications.length).toBeGreaterThanOrEqual(1);
     expect(updated.verifications[0]?.mailProvider).toBe('Google Workspace');
@@ -162,8 +165,8 @@ describe('Milestone 2 — Real PostgreSQL Startup & Founder Discovery Integratio
     const stats = res.body.stats;
     expect(stats.totalStartups).toBe(40);
     expect(stats.totalFounders).toBe(72);
-    expect(stats.publiclyListedEmails).toBe(2);
-    expect(stats.inferredContacts).toBe(50);
+    expect(stats.publiclyListedEmails).toBe(3);
+    expect(stats.inferredContacts).toBe(49);
     expect(stats.unknownContacts).toBe(20);
     expect(stats.mailboxVerifiedContacts).toBe(0);
 

@@ -108,7 +108,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     whyWorkHere:
       'Rare opportunity in India to work on pre-training, multilingual voice/text models, and high-throughput GPU inference at sovereign scale.',
     sourceUrl: 'https://www.sarvam.ai',
-    sourceUrls: ['https://www.sarvam.ai', 'https://www.sarvam.ai/careers'],
+    sourceUrls: ['https://www.sarvam.ai', 'https://www.sarvam.ai/about-us', 'https://www.sarvam.ai/careers', 'https://github.com/sarvamai'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -129,8 +129,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Building sovereign Indian-language voice/text models and population-scale AI inference.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.sarvam.ai',
+            sourceUrl: 'https://www.sarvam.ai/about-us',
           },
           {
             organization: 'UIDAI (Aadhaar)',
@@ -142,6 +143,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         ],
         sources: [
           { sourceType: 'COMPANY_SITE', label: 'Sarvam AI Official Website', url: 'https://www.sarvam.ai' },
+          { sourceType: 'COMPANY_SITE', label: 'Sarvam AI About Us', url: 'https://www.sarvam.ai/about-us' },
         ],
         contact: {
           domain: 'sarvam.ai',
@@ -172,8 +174,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Co-leading foundational multilingual LLMs and speech AI models for Indian languages.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.sarvam.ai',
+            sourceUrl: 'https://www.sarvam.ai/about-us',
           },
           {
             organization: 'Microsoft Research',
@@ -185,6 +188,12 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         ],
         sources: [
           { sourceType: 'COMPANY_SITE', label: 'Sarvam AI Official Website', url: 'https://www.sarvam.ai' },
+          { sourceType: 'GITHUB', label: 'AI4Bharat Open Source Org', url: 'https://github.com/AI4Bharat' },
+          {
+            sourceType: 'ACADEMIC_DIRECTORY',
+            label: 'IIT Madras Faculty Directory (pratyush@iitm.ac.in)',
+            url: 'https://www.iitm.ac.in/directory?page=78',
+          },
         ],
         contact: {
           domain: 'sarvam.ai',
@@ -277,7 +286,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     whyWorkHere:
       'Deep systems engineering on GPU orchestration, multi-tenant AI cloud networking, and observability.',
     sourceUrl: 'https://neysa.ai',
-    sourceUrls: ['https://neysa.ai', 'https://neysa.ai/careers/'],
+    sourceUrls: ['https://neysa.ai', 'https://neysa.ai/about-us/', 'https://neysa.ai/careers/'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -289,6 +298,8 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Bombay', 'Columbia University'],
         priorCompanies: ['Netmagic Solutions', 'NTT Global Data Centers'],
         expertiseTags: ['Cloud Infrastructure', 'Data Centers', 'Enterprise Scaling'],
+        linkedinUrl: 'https://www.linkedin.com/in/sharadsanghi/',
+        xUrl: 'https://x.com/sharad_sanghi',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -296,11 +307,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Building purpose-built AI acceleration GPU cloud and observability platform in India.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://neysa.ai',
+            sourceUrl: 'https://neysa.ai/about-us/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Neysa Website', url: 'https://neysa.ai' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Neysa Website', url: 'https://neysa.ai' },
+          { sourceType: 'COMPANY_SITE', label: 'Neysa About Us Team Page', url: 'https://neysa.ai/about-us/' },
+        ],
         contact: {
           domain: 'neysa.ai',
           email: 'sharad@neysa.ai',
@@ -381,6 +396,8 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Bombay'],
         priorCompanies: ['Cogno AI'],
         expertiseTags: ['AI Agents', 'Developer Tools', 'Enterprise Integrations'],
+        xUrl: 'https://twitter.com/GanatraSoham',
+        githubUrl: 'https://github.com/sohamganatra',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -388,6 +405,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Scaling managed authentication, tool calling, and MCP integration layers for AI agents.',
             confidence: 'PUBLIC',
             sourceUrl: 'https://composio.dev',
           },
@@ -399,13 +417,18 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://www.iitbombay.org',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Composio Website', url: 'https://composio.dev' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Composio Website', url: 'https://composio.dev' },
+          { sourceType: 'GITHUB', label: 'GitHub (@sohamganatra)', url: 'https://github.com/sohamganatra' },
+          { sourceType: 'OSS_REGISTRY', label: 'PyPI Composio Pattern Evidence', url: 'https://pypi.org/project/composio-core/' },
+        ],
         contact: {
           domain: 'composio.dev',
           email: 'soham@composio.dev',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://pypi.org/project/composio-core/',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -421,6 +444,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Bombay'],
         priorCompanies: ['Google', 'Rubrik'],
         expertiseTags: ['Distributed Systems', 'Agent Tooling', 'TypeScript', 'Python'],
+        xUrl: 'https://x.com/KaranVaidya6',
+        githubUrl: 'https://github.com/kaavee315',
+        personalSiteUrl: 'https://kvaidya.com',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -428,8 +454,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CTO',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Architecting deterministic tool-execution sandboxes and action layers for AI agents.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://composio.dev',
+            sourceUrl: 'https://kvaidya.com',
           },
           {
             organization: 'Rubrik',
@@ -439,16 +466,20 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://ai.engineer',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Composio Website', url: 'https://composio.dev' }],
+        sources: [
+          { sourceType: 'PERSONAL_SITE', label: 'Personal Website (kvaidya.com)', url: 'https://kvaidya.com' },
+          { sourceType: 'GITHUB', label: 'GitHub (@kaavee315)', url: 'https://github.com/kaavee315' },
+          { sourceType: 'OSS_REGISTRY', label: 'npm composio-core Maintainer', url: 'https://www.npmjs.com/package/composio-core' },
+        ],
         contact: {
           domain: 'composio.dev',
           email: 'karan@composio.dev',
-          patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
-          isPubliclyListed: false,
-          confidence: 'INFERRED',
-          emailConfidence: 'INFERRED',
-          verificationStatus: 'PATTERN_INFERRED',
+          discoveryMethod: 'PERSONAL_SITE_PUBLICATION',
+          isPubliclyListed: true,
+          sourceUrl: 'https://kvaidya.com',
+          confidence: 'PUBLIC',
+          emailConfidence: 'PUBLICLY_LISTED',
+          verificationStatus: 'UNCHECKED',
         },
       },
     ],
@@ -618,7 +649,12 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.postman.com/company/careers/',
     whyWorkHere: 'One of India’s flagship global devtools companies with massive distributed engineering scale.',
     sourceUrl: 'https://www.postman.com',
-    sourceUrls: ['https://www.postman.com', 'https://www.postman.com/company/careers/'],
+    sourceUrls: [
+      'https://www.postman.com',
+      'https://www.postman.com/company/about-postman/',
+      'https://www.postman.com/company/careers/',
+      'https://github.com/postmanlabs',
+    ],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -632,6 +668,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['BITS Pilani'],
         priorCompanies: ['Yahoo!'],
         expertiseTags: ['Developer Tools', 'API Architecture', 'Product Design'],
+        githubUrl: 'https://github.com/a85',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -639,11 +676,16 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2014,
             isCurrent: true,
+            highlights: 'Scaling collaborative API lifecycle workspaces and testing runners across millions of developers.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.postman.com',
+            sourceUrl: 'https://www.postman.com/company/about-postman/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Postman Official', url: 'https://www.postman.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Postman Official', url: 'https://www.postman.com' },
+          { sourceType: 'COMPANY_SITE', label: 'About Postman', url: 'https://www.postman.com/company/about-postman/' },
+          { sourceType: 'GITHUB', label: 'GitHub (@a85)', url: 'https://github.com/a85' },
+        ],
         contact: {
           domain: 'postman.com',
           email: null,
@@ -796,7 +838,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://hasura.io/careers/',
     whyWorkHere: 'Deep compiler/query-engine engineering paired with strong open-source roots in India.',
     sourceUrl: 'https://hasura.io',
-    sourceUrls: ['https://hasura.io', 'https://hasura.io/careers/'],
+    sourceUrls: ['https://hasura.io', 'https://hasura.io/about/', 'https://hasura.io/careers/', 'https://github.com/hasura'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -810,6 +852,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Madras'],
         priorCompanies: ['34 Cross'],
         expertiseTags: ['GraphQL', 'Compilers', 'PostgreSQL', 'Developer Tools'],
+        xUrl: 'https://twitter.com/tanmaigo',
         githubUrl: 'https://github.com/coco98',
         confidence: 'PUBLIC',
         experiences: [
@@ -818,12 +861,14 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2017,
             isCurrent: true,
+            highlights: 'Building PromptQL and high-performance real-time GraphQL data access compilers over PostgreSQL.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://hasura.io',
+            sourceUrl: 'https://github.com/coco98',
           },
         ],
         sources: [
           { sourceType: 'COMPANY_SITE', label: 'Hasura Official', url: 'https://hasura.io' },
+          { sourceType: 'COMPANY_SITE', label: 'Hasura About', url: 'https://hasura.io/about/' },
           { sourceType: 'GITHUB', label: 'GitHub Profile', url: 'https://github.com/coco98' },
         ],
         contact: {
@@ -857,7 +902,10 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://hasura.io',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Hasura Official', url: 'https://hasura.io' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Hasura Official', url: 'https://hasura.io' },
+          { sourceType: 'COMPANY_SITE', label: 'Hasura About', url: 'https://hasura.io/about/' },
+        ],
         contact: {
           domain: 'hasura.io',
           email: 'rajoshi@hasura.io',
@@ -890,7 +938,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.appsmith.com/careers',
     whyWorkHere: 'Large-scale open-source React/TypeScript + Java codebase with high engineering craft.',
     sourceUrl: 'https://www.appsmith.com',
-    sourceUrls: ['https://www.appsmith.com', 'https://www.appsmith.com/careers'],
+    sourceUrls: ['https://www.appsmith.com', 'https://www.appsmith.com/about', 'https://www.appsmith.com/careers', 'https://github.com/appsmithorg'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -914,13 +962,17 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://www.appsmith.com',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Appsmith Website', url: 'https://www.appsmith.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Appsmith Website', url: 'https://www.appsmith.com' },
+          { sourceType: 'COMPANY_SITE', label: 'Appsmith About', url: 'https://www.appsmith.com/about' },
+        ],
         contact: {
           domain: 'appsmith.com',
           email: 'abhishek@appsmith.com',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://www.npmjs.com/package/@appsmithorg/design-system',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -936,6 +988,8 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['BITS Pilani'],
         priorCompanies: [],
         expertiseTags: ['Distributed Systems', 'Backend Architecture', 'Open Source'],
+        xUrl: 'https://twitter.com/mohanarpit',
+        githubUrl: 'https://github.com/mohanarpit',
         personalSiteUrl: 'https://arpitmohan.com',
         confidence: 'PUBLIC',
         experiences: [
@@ -944,17 +998,27 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CTO',
             startYear: 2019,
             isCurrent: true,
+            highlights: 'Leading open-source low-code platform architecture across React/TypeScript and Java backend.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://arpitmohan.com',
+            sourceUrl: 'https://github.com/mohanarpit',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Personal Site', url: 'https://arpitmohan.com' }],
+        sources: [
+          { sourceType: 'PERSONAL_SITE', label: 'Personal Site', url: 'https://arpitmohan.com' },
+          { sourceType: 'GITHUB', label: 'GitHub (@mohanarpit)', url: 'https://github.com/mohanarpit' },
+          {
+            sourceType: 'OSS_REGISTRY',
+            label: 'npm @appsmithorg/design-system Maintainer',
+            url: 'https://www.npmjs.com/package/@appsmithorg/design-system',
+          },
+        ],
         contact: {
           domain: 'appsmith.com',
           email: 'arpit@appsmith.com',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://www.npmjs.com/package/@appsmithorg/design-system',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -1019,7 +1083,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     whyWorkHere:
       'High-throughput Go + ClickHouse telemetry engineering with transparent open-source roadmap and YC pedigree.',
     sourceUrl: 'https://signoz.io',
-    sourceUrls: ['https://signoz.io', 'https://jobs.ashbyhq.com/signoz'],
+    sourceUrls: ['https://signoz.io', 'https://www.ycombinator.com/companies/signoz', 'https://jobs.ashbyhq.com/signoz'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1031,6 +1095,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['Observability', 'OpenTelemetry', 'Open Source SaaS'],
+        linkedinUrl: 'https://www.linkedin.com/in/pranay-prateek-b8b563b',
+        xUrl: 'https://twitter.com/pranay01',
+        githubUrl: 'https://github.com/pranay01',
         personalSiteUrl: 'https://pranayprateek.com/',
         confidence: 'PUBLIC',
         experiences: [
@@ -1039,13 +1106,16 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2021,
             isCurrent: true,
+            highlights: 'Building OpenTelemetry-native ClickHouse APM and log/trace observability platform.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://signoz.io',
+            sourceUrl: 'https://www.ycombinator.com/companies/signoz',
           },
         ],
         sources: [
           { sourceType: 'COMPANY_SITE', label: 'SigNoz Official', url: 'https://signoz.io' },
-          { sourceType: 'COMPANY_SITE', label: 'Personal Blog', url: 'https://pranayprateek.com/' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator W21 Company Page', url: 'https://www.ycombinator.com/companies/signoz' },
+          { sourceType: 'PERSONAL_SITE', label: 'Personal Blog', url: 'https://pranayprateek.com/' },
+          { sourceType: 'GITHUB', label: 'GitHub (@pranay01)', url: 'https://github.com/pranay01' },
         ],
         contact: {
           domain: 'signoz.io',
@@ -1068,6 +1138,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Delhi'],
         priorCompanies: [],
         expertiseTags: ['Go', 'ClickHouse', 'Distributed Tracing', 'Kubernetes'],
+        linkedinUrl: 'https://www.linkedin.com/in/ankitnayan',
+        xUrl: 'https://twitter.com/ankitnayan',
+        githubUrl: 'https://github.com/ankitnayan',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1075,17 +1148,23 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CTO',
             startYear: 2021,
             isCurrent: true,
+            highlights: 'Architecting high-throughput Go + ClickHouse telemetry storage and distributed tracing.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://signoz.io',
+            sourceUrl: 'https://github.com/ankitnayan',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'SigNoz Official', url: 'https://signoz.io' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'SigNoz Official', url: 'https://signoz.io' },
+          { sourceType: 'GITHUB', label: 'GitHub (@ankitnayan)', url: 'https://github.com/ankitnayan' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator W21 Company Page', url: 'https://www.ycombinator.com/companies/signoz' },
+        ],
         contact: {
           domain: 'signoz.io',
           email: 'ankit@signoz.io',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://github.com/ankitnayan',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -1113,7 +1192,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.truefoundry.com/careers',
     whyWorkHere: 'Series A AI infrastructure team tackling production LLM gateway and Kubernetes control planes.',
     sourceUrl: 'https://www.truefoundry.com',
-    sourceUrls: ['https://www.truefoundry.com', 'https://www.truefoundry.com/careers'],
+    sourceUrls: ['https://www.truefoundry.com', 'https://www.truefoundry.com/careers', 'https://pypi.org/project/truefoundry/'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1121,10 +1200,12 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         lastName: 'Bajaj',
         fullName: 'Nikunj Bajaj',
         roleTitle: 'Co-founder & CEO',
-        bioSummary: 'Co-founder & CEO at TrueFoundry building enterprise ML & LLM deployment infra.',
-        almaMaters: [],
-        priorCompanies: [],
+        bioSummary: 'Co-founder & CEO at TrueFoundry; former ML Lead at Meta and UC Berkeley CS graduate.',
+        educationSummary: 'M.S. Computer Science (UC Berkeley)',
+        almaMaters: ['UC Berkeley'],
+        priorCompanies: ['Meta'],
         expertiseTags: ['MLOps', 'LLM Gateway', 'Enterprise Infra'],
+        linkedinUrl: 'https://www.linkedin.com/in/nikunj-bajaj-10476824/',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1132,17 +1213,22 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2021,
             isCurrent: true,
+            highlights: 'Driving enterprise AI gateway and Kubernetes-native ML/LLM platform adoption.',
             confidence: 'PUBLIC',
             sourceUrl: 'https://www.truefoundry.com',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'TrueFoundry Website', url: 'https://www.truefoundry.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'TrueFoundry Website', url: 'https://www.truefoundry.com' },
+          { sourceType: 'OSS_REGISTRY', label: 'PyPI TrueFoundry Email Pattern', url: 'https://pypi.org/project/truefoundry/' },
+        ],
         contact: {
           domain: 'truefoundry.com',
           email: 'nikunj@truefoundry.com',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://pypi.org/project/truefoundry/',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -1153,9 +1239,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         lastName: 'Choudhary',
         fullName: 'Abhishek Choudhary',
         roleTitle: 'Co-founder & CTO',
-        bioSummary: 'Co-founder & CTO at TrueFoundry leading core platform and Kubernetes infrastructure.',
+        bioSummary: 'Co-founder & CTO at TrueFoundry; former Senior Staff Infrastructure Engineer at Meta.',
         almaMaters: [],
-        priorCompanies: [],
+        priorCompanies: ['Meta'],
         expertiseTags: ['Kubernetes', 'Distributed Systems', 'ML Infra'],
         confidence: 'PUBLIC',
         experiences: [
@@ -1164,17 +1250,22 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CTO',
             startYear: 2021,
             isCurrent: true,
+            highlights: 'Architecting Kubernetes control planes and low-latency LLM gateway routing.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.truefoundry.com',
+            sourceUrl: 'https://pypi.org/project/truefoundry/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'TrueFoundry Website', url: 'https://www.truefoundry.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'TrueFoundry Website', url: 'https://www.truefoundry.com' },
+          { sourceType: 'OSS_REGISTRY', label: 'PyPI TrueFoundry Package Author', url: 'https://pypi.org/project/truefoundry/' },
+        ],
         contact: {
           domain: 'truefoundry.com',
           email: 'abhishek@truefoundry.com',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://pypi.org/project/truefoundry/',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -1205,7 +1296,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://razorpay.com/jobs/',
     whyWorkHere: 'High-reliability financial engineering at India scale (UPI, settlement, fraud detection).',
     sourceUrl: 'https://razorpay.com',
-    sourceUrls: ['https://razorpay.com', 'https://razorpay.com/jobs/'],
+    sourceUrls: ['https://razorpay.com', 'https://www.ycombinator.com/companies/razorpay', 'https://razorpay.com/jobs/'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1218,6 +1309,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Roorkee'],
         priorCompanies: ['Schlumberger'],
         expertiseTags: ['Payments', 'Fintech Infrastructure', 'Product'],
+        xUrl: 'https://twitter.com/harshilmathur',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1225,11 +1317,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2014,
             isCurrent: true,
+            highlights: 'Scaling full-stack UPI, payment gateway, and RazorpayX business banking infrastructure.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://razorpay.com',
+            sourceUrl: 'https://www.ycombinator.com/companies/razorpay',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Razorpay Official', url: 'https://razorpay.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Razorpay Official', url: 'https://razorpay.com' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator W15 Profile', url: 'https://www.ycombinator.com/companies/razorpay' },
+        ],
         contact: {
           domain: 'razorpay.com',
           email: null,
@@ -1251,6 +1347,8 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Roorkee'],
         priorCompanies: ['Microsoft'],
         expertiseTags: ['Payments Architecture', 'Distributed Systems', 'Security'],
+        xUrl: 'https://twitter.com/shashank_kr',
+        githubUrl: 'https://github.com/shashankkumar',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1258,8 +1356,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & Managing Director',
             startYear: 2014,
             isCurrent: true,
+            highlights: 'Architecting high-reliability payment settlement, security, and merchant banking systems.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://razorpay.com',
+            sourceUrl: 'https://www.ycombinator.com/companies/razorpay',
           },
           {
             organization: 'Microsoft',
@@ -1269,7 +1368,11 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://razorpay.com',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Razorpay Official', url: 'https://razorpay.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Razorpay Official', url: 'https://razorpay.com' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator W15 Profile', url: 'https://www.ycombinator.com/companies/razorpay' },
+          { sourceType: 'GITHUB', label: 'GitHub (@shashankkumar)', url: 'https://github.com/shashankkumar' },
+        ],
         contact: {
           domain: 'razorpay.com',
           email: null,
@@ -1302,7 +1405,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://zerodha.com/careers/',
     whyWorkHere: 'Iconic bootstrapped engineering culture with tiny teams, high autonomy, and FOSS values.',
     sourceUrl: 'https://zerodha.com',
-    sourceUrls: ['https://zerodha.com', 'https://zerodha.com/careers/'],
+    sourceUrls: ['https://zerodha.com', 'https://zerodha.com/about/', 'https://zerodha.com/careers/', 'https://pypi.org/project/kiteconnect/'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1325,13 +1428,16 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'CTO',
             startYear: 2013,
             isCurrent: true,
+            highlights: 'Led lean Go/Python trading infrastructure (Kite) and open-source ecosystem at Zerodha.',
             confidence: 'PUBLIC',
             sourceUrl: 'https://nadh.in/',
           },
         ],
         sources: [
-          { sourceType: 'COMPANY_SITE', label: 'Personal Site', url: 'https://nadh.in/' },
+          { sourceType: 'PERSONAL_SITE', label: 'Personal Site', url: 'https://nadh.in/' },
+          { sourceType: 'PERSONAL_SITE', label: 'Personal Contact Page', url: 'https://nadh.in/contact/' },
           { sourceType: 'GITHUB', label: 'GitHub (@knadh)', url: 'https://github.com/knadh' },
+          { sourceType: 'OSS_REGISTRY', label: 'PyPI KiteConnect (talk@zerodha.tech)', url: 'https://pypi.org/project/kiteconnect/' },
         ],
         contact: {
           domain: 'zerodha.com',
@@ -1339,6 +1445,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
           patternUsed: '{first}@{domain}',
           discoveryMethod: 'PATTERN_HYPOTHESIS',
           isPubliclyListed: false,
+          sourceUrl: 'https://nadh.in/contact/',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -1353,6 +1460,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['Bangalore Institute of Technology'],
         priorCompanies: [],
         expertiseTags: ['Capital Markets', 'Product Strategy', 'Bootstrapping'],
+        linkedinUrl: 'https://www.linkedin.com/in/nithin-kamath-81136242',
+        xUrl: 'https://twitter.com/nithin0dha',
+        personalSiteUrl: 'https://nithinkamath.me/',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1360,11 +1470,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Founder & CEO',
             startYear: 2010,
             isCurrent: true,
+            highlights: 'Bootstrapped India’s largest retail stockbroker and Rainmatter fintech/climate fund.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://zerodha.com',
+            sourceUrl: 'https://nithinkamath.me/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Zerodha Website', url: 'https://zerodha.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Zerodha Website', url: 'https://zerodha.com' },
+          { sourceType: 'PERSONAL_SITE', label: 'Nithin Kamath Musings', url: 'https://nithinkamath.me/' },
+        ],
         contact: {
           domain: 'zerodha.com',
           email: null,
@@ -1396,7 +1510,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://groww.in/careers',
     whyWorkHere: 'Massive consumer fintech scale with strong product-engineering polish.',
     sourceUrl: 'https://groww.in',
-    sourceUrls: ['https://groww.in', 'https://groww.in/careers'],
+    sourceUrls: ['https://groww.in', 'https://www.ycombinator.com/companies/groww', 'https://groww.in/careers'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1408,6 +1522,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Bombay'],
         priorCompanies: ['Flipkart'],
         expertiseTags: ['Consumer Fintech', 'Product Management', 'Growth'],
+        linkedinUrl: 'https://www.linkedin.com/in/lalitkeshre',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1416,10 +1531,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2016,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://groww.in',
+            sourceUrl: 'https://www.ycombinator.com/companies/groww',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Groww Official', url: 'https://groww.in' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Groww Official', url: 'https://groww.in' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator W18 Profile', url: 'https://www.ycombinator.com/companies/groww' },
+        ],
         contact: {
           domain: 'groww.in',
           email: null,
@@ -1439,6 +1557,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: ['Flipkart'],
         expertiseTags: ['Systems Architecture', 'Fintech Scale', 'Backend'],
+        linkedinUrl: 'https://www.linkedin.com/in/neeraj-singh-a910819',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1447,10 +1566,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2016,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://groww.in',
+            sourceUrl: 'https://www.ycombinator.com/companies/groww',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Groww Official', url: 'https://groww.in' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Groww Official', url: 'https://groww.in' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator W18 Profile', url: 'https://www.ycombinator.com/companies/groww' },
+        ],
         contact: {
           domain: 'groww.in',
           email: null,
@@ -1501,11 +1623,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2012,
             isCurrent: true,
+            highlights: 'Built India-scale UPI reliability systems and open-source Hyperswitch payment router.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://juspay.io',
+            sourceUrl: 'https://qconsf.com/speakers/vimalkumar',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Juspay Official', url: 'https://juspay.io' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Juspay Official', url: 'https://juspay.io' },
+          { sourceType: 'CONFERENCE_SPEAKER', label: 'QCon San Francisco Speaker Bio', url: 'https://qconsf.com/speakers/vimalkumar' },
+        ],
         contact: {
           domain: 'juspay.io',
           email: 'vimal@juspay.io',
@@ -1538,7 +1664,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     hiringRoles: ['Backend Engineer', 'API Platform Engineer', 'Solutions Engineer'],
     whyWorkHere: 'Developer-focused fintech APIs powering Account Aggregator and ONDC/India Stack ecosystems.',
     sourceUrl: 'https://www.setu.co',
-    sourceUrls: ['https://www.setu.co'],
+    sourceUrls: ['https://www.setu.co', 'https://www.setu.co/about'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1546,9 +1672,9 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         lastName: 'Kini',
         fullName: 'Sahil Kini',
         roleTitle: 'Co-founder',
-        bioSummary: 'Co-founder of Setu; previously worked on India Stack and Aspada.',
+        bioSummary: 'Co-founder of Setu (acquired by Pine Labs); former iSPIRT/India Stack team member and RBIH CEO.',
         almaMaters: [],
-        priorCompanies: ['Aspada'],
+        priorCompanies: ['Aspada', 'iSPIRT'],
         expertiseTags: ['Fintech APIs', 'India Stack', 'Account Aggregator'],
         confidence: 'PUBLIC',
         experiences: [
@@ -1556,12 +1682,16 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             organization: 'Setu',
             title: 'Co-founder',
             startYear: 2018,
-            isCurrent: true,
+            isCurrent: false,
+            highlights: 'Co-founded Account Aggregator and India Stack developer API platform (acquired by Pine Labs).',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.setu.co',
+            sourceUrl: 'https://www.setu.co/about',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Setu Website', url: 'https://www.setu.co' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Setu Website', url: 'https://www.setu.co' },
+          { sourceType: 'COMPANY_SITE', label: 'Setu About Page', url: 'https://www.setu.co/about' },
+        ],
         contact: {
           domain: 'setu.co',
           email: 'sahil@setu.co',
@@ -1578,7 +1708,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         lastName: 'Kumar',
         fullName: 'Nikhil Kumar',
         roleTitle: 'Co-founder',
-        bioSummary: 'Co-founder of Setu; key contributor to UPI and India Stack product design.',
+        bioSummary: 'Co-founder of Setu (stepped down from day-to-day operations); key contributor to UPI and India Stack.',
         almaMaters: [],
         priorCompanies: ['iSPIRT'],
         expertiseTags: ['UPI', 'Open APIs', 'Fintech Infrastructure'],
@@ -1588,12 +1718,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             organization: 'Setu',
             title: 'Co-founder',
             startYear: 2018,
-            isCurrent: true,
+            isCurrent: false,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.setu.co',
+            sourceUrl: 'https://www.setu.co/about',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Setu Website', url: 'https://www.setu.co' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Setu Website', url: 'https://www.setu.co' },
+          { sourceType: 'COMPANY_SITE', label: 'Setu About Page', url: 'https://www.setu.co/about' },
+        ],
         contact: {
           domain: 'setu.co',
           email: 'nikhil@setu.co',
@@ -1775,15 +1908,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.freshworks.com/company/careers/',
     whyWorkHere: 'Pioneer of global SaaS from India with massive multi-product engineering teams in Chennai.',
     sourceUrl: 'https://www.freshworks.com',
-    sourceUrls: ['https://www.freshworks.com', 'https://www.freshworks.com/company/careers/'],
+    sourceUrls: ['https://www.freshworks.com', 'https://www.freshworks.com/company/leadership/', 'https://www.freshworks.com/company/careers/'],
     confidence: 'PUBLIC',
     founders: [
       {
         firstName: 'Shan',
         lastName: 'Krishnasamy',
         fullName: 'Shan Krishnasamy',
-        roleTitle: 'Co-founder',
-        bioSummary: 'Co-founder of Freshworks (started as Freshdesk in Chennai).',
+        roleTitle: 'Co-founder (Former CTO)',
+        bioSummary: 'Co-founder of Freshworks (started as Freshdesk in Chennai); served as CTO for 11 years before stepping down.',
         almaMaters: [],
         priorCompanies: ['Zoho'],
         expertiseTags: ['Enterprise Architecture', 'SaaS Engineering', 'Cloud Systems'],
@@ -1791,14 +1924,17 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         experiences: [
           {
             organization: 'Freshworks',
-            title: 'Co-founder',
+            title: 'Co-founder & Former CTO',
             startYear: 2010,
-            isCurrent: true,
+            isCurrent: false,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.freshworks.com',
+            sourceUrl: 'https://www.freshworks.com/company/leadership/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Freshworks Official', url: 'https://www.freshworks.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Freshworks Official', url: 'https://www.freshworks.com' },
+          { sourceType: 'COMPANY_SITE', label: 'Freshworks Leadership Page', url: 'https://www.freshworks.com/company/leadership/' },
+        ],
         contact: {
           domain: 'freshworks.com',
           email: null,
@@ -1830,7 +1966,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.chargebee.com/company/careers/',
     whyWorkHere: 'Deep financial-ledger and billing-engine engineering built out of Chennai.',
     sourceUrl: 'https://www.chargebee.com',
-    sourceUrls: ['https://www.chargebee.com', 'https://www.chargebee.com/company/careers/'],
+    sourceUrls: ['https://www.chargebee.com', 'https://www.chargebee.com/company/', 'https://www.chargebee.com/company/careers/'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -1842,6 +1978,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: ['Zoho'],
         expertiseTags: ['B2B SaaS', 'Subscription Billing', 'Enterprise GTM'],
+        linkedinUrl: 'https://www.linkedin.com/in/krishs',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1850,10 +1987,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2011,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.chargebee.com',
+            sourceUrl: 'https://www.chargebee.com/company/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Chargebee Official', url: 'https://www.chargebee.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Chargebee Official', url: 'https://www.chargebee.com' },
+          { sourceType: 'COMPANY_SITE', label: 'Chargebee Company Leadership', url: 'https://www.chargebee.com/company/' },
+        ],
         contact: {
           domain: 'chargebee.com',
           email: 'krish@chargebee.com',
@@ -1874,6 +2014,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: ['Zoho'],
         expertiseTags: ['Billing Systems', 'Java', 'Distributed Systems'],
+        linkedinUrl: 'https://www.linkedin.com/in/rajaramansanthanam',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -1882,10 +2023,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2011,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.chargebee.com',
+            sourceUrl: 'https://www.chargebee.com/company/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Chargebee Official', url: 'https://www.chargebee.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Chargebee Official', url: 'https://www.chargebee.com' },
+          { sourceType: 'COMPANY_SITE', label: 'Chargebee Company Leadership', url: 'https://www.chargebee.com/company/' },
+        ],
         contact: {
           domain: 'chargebee.com',
           email: 'rajaraman@chargebee.com',
@@ -2240,7 +2384,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.meesho.io/jobs',
     whyWorkHere: 'Massive traffic scale, catalog ML, and high-throughput microservices in Bengaluru.',
     sourceUrl: 'https://www.meesho.com',
-    sourceUrls: ['https://www.meesho.com', 'https://www.meesho.io/jobs'],
+    sourceUrls: ['https://www.meesho.com', 'https://www.ycombinator.com/companies/meesho', 'https://www.meesho.io/jobs'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -2252,6 +2396,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Delhi'],
         priorCompanies: ['InMobi', 'ITC'],
         expertiseTags: ['E-Commerce', 'Marketplace Growth', 'Consumer Bharat'],
+        linkedinUrl: 'https://www.linkedin.com/in/vidit-aatrey-a3639120',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -2260,10 +2405,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2015,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.meesho.com',
+            sourceUrl: 'https://www.ycombinator.com/companies/meesho',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Meesho Official', url: 'https://www.meesho.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Meesho Official', url: 'https://www.meesho.com' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator S16 Profile', url: 'https://www.ycombinator.com/companies/meesho' },
+        ],
         contact: {
           domain: 'meesho.com',
           email: null,
@@ -2283,6 +2431,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Delhi'],
         priorCompanies: ['Sony'],
         expertiseTags: ['Distributed Systems', 'E-Commerce Infra', 'ML Engineering'],
+        linkedinUrl: 'https://www.linkedin.com/in/sanjeev-barnwal-4099341b',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -2291,10 +2440,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2015,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.meesho.com',
+            sourceUrl: 'https://www.ycombinator.com/companies/meesho',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Meesho Official', url: 'https://www.meesho.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Meesho Official', url: 'https://www.meesho.com' },
+          { sourceType: 'ACCELERATOR_PORTFOLIO', label: 'Y Combinator S16 Profile', url: 'https://www.ycombinator.com/companies/meesho' },
+        ],
         contact: {
           domain: 'meesho.com',
           email: null,
@@ -2505,7 +2657,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.qure.ai/careers',
     whyWorkHere: 'High-impact clinical computer vision saving lives worldwide with strong Mumbai AI engineering.',
     sourceUrl: 'https://www.qure.ai',
-    sourceUrls: ['https://www.qure.ai', 'https://www.qure.ai/careers'],
+    sourceUrls: ['https://www.qure.ai', 'https://www.qure.ai/about-us', 'https://www.qure.ai/careers', 'https://github.com/qureai'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -2517,6 +2669,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: ['IIT Delhi', 'Georgia Tech'],
         priorCompanies: ['Fractal Analytics'],
         expertiseTags: ['Medical AI', 'Deep Learning', 'Computer Vision'],
+        linkedinUrl: 'https://www.linkedin.com/in/pwarier',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -2524,11 +2677,15 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2016,
             isCurrent: true,
+            highlights: 'Scaled clinical medical-imaging AI models for radiology X-rays and CT diagnostics worldwide.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.qure.ai',
+            sourceUrl: 'https://www.qure.ai/about-us',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Qure.ai Official', url: 'https://www.qure.ai' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Qure.ai Official', url: 'https://www.qure.ai' },
+          { sourceType: 'COMPANY_SITE', label: 'Qure.ai About Us', url: 'https://www.qure.ai/about-us' },
+        ],
         contact: {
           domain: 'qure.ai',
           email: 'prashant@qure.ai',
@@ -2577,7 +2734,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
   {
     name: 'Dozee',
     slug: 'dozee',
-    domain: 'dozeehealth.ai',
+    domain: 'dozee.us',
     websiteUrl: 'https://www.dozeehealth.ai',
     tagline: 'Contactless AI-enabled remote patient monitoring for hospital beds',
     description:
@@ -2593,7 +2750,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.dozeehealth.ai/careers',
     whyWorkHere: 'Meaningful sensor-to-cloud healthcare AI deployed in hundreds of Indian hospitals.',
     sourceUrl: 'https://www.dozeehealth.ai',
-    sourceUrls: ['https://www.dozeehealth.ai', 'https://www.dozeehealth.ai/careers'],
+    sourceUrls: ['https://www.dozeehealth.ai', 'https://dozee.us', 'https://www.dozeehealth.ai/careers'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -2612,17 +2769,22 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2015,
             isCurrent: true,
+            highlights: 'Built contactless ballistocardiography hospital monitoring and early-warning AI systems.',
             confidence: 'PUBLIC',
             sourceUrl: 'https://www.dozeehealth.ai',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Dozee Official', url: 'https://www.dozeehealth.ai' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Dozee Official', url: 'https://www.dozeehealth.ai' },
+          { sourceType: 'COMPANY_SITE', label: 'Dozee Mail/US Domain (contact@dozee.us)', url: 'https://dozee.us' },
+        ],
         contact: {
-          domain: 'dozeehealth.ai',
-          email: 'mudit@dozeehealth.ai',
+          domain: 'dozee.us',
+          email: 'mudit@dozee.us',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_MAIL_DOMAIN',
           isPubliclyListed: false,
+          sourceUrl: 'https://dozee.us',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -2648,13 +2810,17 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://www.dozeehealth.ai',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Dozee Official', url: 'https://www.dozeehealth.ai' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Dozee Official', url: 'https://www.dozeehealth.ai' },
+          { sourceType: 'COMPANY_SITE', label: 'Dozee Mail/US Domain (contact@dozee.us)', url: 'https://dozee.us' },
+        ],
         contact: {
-          domain: 'dozeehealth.ai',
-          email: 'gaurav@dozeehealth.ai',
+          domain: 'dozee.us',
+          email: 'gaurav@dozee.us',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_MAIL_DOMAIN',
           isPubliclyListed: false,
+          sourceUrl: 'https://dozee.us',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -3147,7 +3313,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
   {
     name: 'Kazam',
     slug: 'kazam',
-    domain: 'kazam.energy',
+    domain: 'kazam.in',
     websiteUrl: 'https://kazam.energy',
     tagline: 'EV charging software OS, OCPP management, and energy grid platform',
     description:
@@ -3162,7 +3328,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     hiringRoles: ['Backend Engineer', 'Full-Stack Developer', 'IoT Engineer'],
     whyWorkHere: 'Protocol-level OCPP/MQTT backend engineering powering India’s EV charging software layer.',
     sourceUrl: 'https://kazam.energy',
-    sourceUrls: ['https://kazam.energy'],
+    sourceUrls: ['https://kazam.energy', 'https://kazam.energy/about-us'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -3174,6 +3340,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['EV Charging', 'Energy Platforms', 'IoT SaaS'],
+        linkedinUrl: 'https://www.linkedin.com/in/akshayshekhar',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -3182,16 +3349,20 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2020,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://kazam.energy',
+            sourceUrl: 'https://kazam.energy/about-us',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Kazam Official', url: 'https://kazam.energy' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Kazam Official', url: 'https://kazam.energy' },
+          { sourceType: 'COMPANY_SITE', label: 'Kazam About Us (@kazam.in mail domain)', url: 'https://kazam.energy/about-us' },
+        ],
         contact: {
-          domain: 'kazam.energy',
-          email: 'akshay@kazam.energy',
+          domain: 'kazam.in',
+          email: 'akshay@kazam.in',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_MAIL_DOMAIN',
           isPubliclyListed: false,
+          sourceUrl: 'https://kazam.energy/about-us',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -3206,6 +3377,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['IoT Backend', 'OCPP', 'Cloud Systems'],
+        linkedinUrl: 'https://www.linkedin.com/in/vaibhavtyagi89',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -3214,16 +3386,20 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2020,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://kazam.energy',
+            sourceUrl: 'https://kazam.energy/about-us',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Kazam Official', url: 'https://kazam.energy' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Kazam Official', url: 'https://kazam.energy' },
+          { sourceType: 'COMPANY_SITE', label: 'Kazam About Us (@kazam.in mail domain)', url: 'https://kazam.energy/about-us' },
+        ],
         contact: {
-          domain: 'kazam.energy',
-          email: 'vaibhav@kazam.energy',
+          domain: 'kazam.in',
+          email: 'vaibhav@kazam.in',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_MAIL_DOMAIN',
           isPubliclyListed: false,
+          sourceUrl: 'https://kazam.energy/about-us',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -3250,7 +3426,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     careersUrl: 'https://www.recykal.com/careers',
     whyWorkHere: 'Builds B2B marketplace and traceability SaaS solving circular economy logistics across India.',
     sourceUrl: 'https://www.recykal.com',
-    sourceUrls: ['https://www.recykal.com', 'https://www.recykal.com/careers'],
+    sourceUrls: ['https://www.recykal.com', 'https://recykal.com/about-us/', 'https://www.recykal.com/careers'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -3262,6 +3438,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['Circular Economy', 'B2B Marketplace', 'Sustainability Tech'],
+        linkedinUrl: 'https://www.linkedin.com/in/abhay--deshpande',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -3270,10 +3447,13 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             startYear: 2016,
             isCurrent: true,
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.recykal.com',
+            sourceUrl: 'https://recykal.com/about-us/',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Recykal Official', url: 'https://www.recykal.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Recykal Official', url: 'https://www.recykal.com' },
+          { sourceType: 'COMPANY_SITE', label: 'Recykal About Us Team Page', url: 'https://recykal.com/about-us/' },
+        ],
         contact: {
           domain: 'recykal.com',
           email: 'abhay@recykal.com',
@@ -3309,7 +3489,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     hiringRoles: ['Backend Engineer', 'Full-Stack Engineer', 'Developer Advocate'],
     whyWorkHere: 'Early-stage developer infrastructure team solving high-volume multi-channel notification delivery.',
     sourceUrl: 'https://www.suprsend.com',
-    sourceUrls: ['https://www.suprsend.com'],
+    sourceUrls: ['https://www.suprsend.com', 'https://www.npmjs.com/package/@suprsend/node-sdk', 'https://github.com/suprsend'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -3321,6 +3501,8 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['Developer APIs', 'Messaging Systems', 'SaaS'],
+        xUrl: 'https://twitter.com/princeverma',
+        githubUrl: 'https://github.com/gauravverma',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -3328,17 +3510,23 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder',
             startYear: 2021,
             isCurrent: true,
+            highlights: 'Built unified multi-channel notification APIs and official SuprSend Node/CLI SDKs.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://www.suprsend.com',
+            sourceUrl: 'https://www.npmjs.com/package/@suprsend/node-sdk',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'SuprSend Official', url: 'https://www.suprsend.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'SuprSend Official', url: 'https://www.suprsend.com' },
+          { sourceType: 'GITHUB', label: 'GitHub (@gauravverma)', url: 'https://github.com/gauravverma' },
+          { sourceType: 'OSS_REGISTRY', label: 'npm @suprsend/node-sdk Maintainer', url: 'https://www.npmjs.com/package/@suprsend/node-sdk' },
+        ],
         contact: {
           domain: 'suprsend.com',
           email: 'gaurav@suprsend.com',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://www.npmjs.com/package/@suprsend/node-sdk',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -3364,13 +3552,17 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             sourceUrl: 'https://www.suprsend.com',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'SuprSend Official', url: 'https://www.suprsend.com' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'SuprSend Official', url: 'https://www.suprsend.com' },
+          { sourceType: 'OSS_REGISTRY', label: 'npm @suprsend/node-sdk Domain Evidence', url: 'https://www.npmjs.com/package/@suprsend/node-sdk' },
+        ],
         contact: {
           domain: 'suprsend.com',
           email: 'nikita@suprsend.com',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://www.npmjs.com/package/@suprsend/node-sdk',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -3397,7 +3589,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
     hiringRoles: ['Full-Stack Engineer', 'Systems Engineer (TS/Rust)', 'AI Infrastructure Engineer'],
     whyWorkHere: 'High-adoption open-source TypeScript AI gateway built by Indian founders.',
     sourceUrl: 'https://portkey.ai',
-    sourceUrls: ['https://portkey.ai'],
+    sourceUrls: ['https://portkey.ai', 'https://github.com/Portkey-AI', 'https://www.npmjs.com/package/portkey-ai'],
     confidence: 'PUBLIC',
     founders: [
       {
@@ -3409,6 +3601,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['AI Gateway', 'Open Source', 'LLM Infrastructure'],
+        githubUrl: 'https://github.com/roh26it',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -3416,17 +3609,23 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CEO',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Driving open-source AI gateway routing, fallbacks, and LLM observability across 200+ models.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://portkey.ai',
+            sourceUrl: 'https://github.com/roh26it',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Portkey Official', url: 'https://portkey.ai' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Portkey Official', url: 'https://portkey.ai' },
+          { sourceType: 'GITHUB', label: 'GitHub (@roh26it)', url: 'https://github.com/roh26it' },
+          { sourceType: 'OSS_REGISTRY', label: 'npm portkey-ai Domain Evidence', url: 'https://www.npmjs.com/package/portkey-ai' },
+        ],
         contact: {
           domain: 'portkey.ai',
           email: 'rohit@portkey.ai',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://www.npmjs.com/package/portkey-ai',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',
@@ -3441,6 +3640,7 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
         almaMaters: [],
         priorCompanies: [],
         expertiseTags: ['TypeScript', 'Edge Infrastructure', 'LLM Routing'],
+        githubUrl: 'https://github.com/ayush92garg',
         confidence: 'PUBLIC',
         experiences: [
           {
@@ -3448,17 +3648,23 @@ export const INDIAN_STARTUPS_SEED: SeedStartup[] = [
             title: 'Co-founder & CTO',
             startYear: 2023,
             isCurrent: true,
+            highlights: 'Built ultra-low-latency TypeScript/edge AI gateway and published official portkey-ai SDK.',
             confidence: 'PUBLIC',
-            sourceUrl: 'https://portkey.ai',
+            sourceUrl: 'https://www.npmjs.com/package/portkey-ai',
           },
         ],
-        sources: [{ sourceType: 'COMPANY_SITE', label: 'Portkey Official', url: 'https://portkey.ai' }],
+        sources: [
+          { sourceType: 'COMPANY_SITE', label: 'Portkey Official', url: 'https://portkey.ai' },
+          { sourceType: 'GITHUB', label: 'GitHub (@ayush92garg)', url: 'https://github.com/ayush92garg' },
+          { sourceType: 'OSS_REGISTRY', label: 'npm portkey-ai Package Maintainer', url: 'https://www.npmjs.com/package/portkey-ai' },
+        ],
         contact: {
           domain: 'portkey.ai',
           email: 'ayush@portkey.ai',
           patternUsed: '{first}@{domain}',
-          discoveryMethod: 'PATTERN_HYPOTHESIS',
+          discoveryMethod: 'CORROBORATED_PATTERN',
           isPubliclyListed: false,
+          sourceUrl: 'https://www.npmjs.com/package/portkey-ai',
           confidence: 'INFERRED',
           emailConfidence: 'INFERRED',
           verificationStatus: 'PATTERN_INFERRED',

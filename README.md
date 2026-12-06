@@ -41,7 +41,7 @@ FounderReach brings the entire workflow into one user-isolated full-stack worksp
 
 - **Authentication & User Isolation:** Registration, login, logout, session restoration, bcrypt password hashing, JWT bearer auth, and strict `userId` ownership scoping on all candidate endpoints.
 - **PDF Resume Processing:** 5 MB limit, `%PDF-` magic-header validation, reliable `pdf-parse` extraction, structured skill/role/education extraction, and interactive profile completeness scoring.
-- **Curated Indian Startup & Founder Dataset:** Idempotent PostgreSQL seed (`40` startups, `72` founders, `72` primary contact records: `2 PUBLICLY_LISTED`, `50 INFERRED`, `20 UNKNOWN`, `0 MAILBOX_VERIFIED`).
+- **Curated Indian Startup & Founder Dataset:** Idempotent PostgreSQL seed (`40` startups, `72` founders, `72` primary contact records: `3 PUBLICLY_LISTED`, `49 INFERRED`, `20 UNKNOWN`, `0 MAILBOX_VERIFIED`), with a lightweight **Founder Research Panel** showing missing data, confidence explanations, and next research actions.
 - **On-Demand DNS MX Domain Checks:** Live `dns.promises.resolveMx` lookup reporting domain mail acceptance and mail provider hints (`Google Workspace`, `Microsoft 365`, etc.) without misrepresenting MX records as mailbox verification.
 - **Weighted Explainable Matching:** `30%` Skills, `20%` Industry, `20%` Role, `15%` Experience, `10%` Location, `5%` Education, plus separate data-coverage confidence (`HIGH` / `MEDIUM` / `LOW`).
 - **Evidence-Grounded Email Studio:** 5 purposes (`INTERNSHIP`, `FULL_TIME`, `COFFEE_CHAT`, `PROJECT_COLLABORATION`, `GENERAL_INTRODUCTION`), 3 tones (`WARM`, `DIRECT`, `TECHNICAL`), 2 lengths (`SHORT`, `MEDIUM`), evidence manifest inspection, optional Ollama polish, debounced autosave, and overwrite guardrails.
@@ -165,7 +165,7 @@ Deployment manifests are ready in [render.yaml](render.yaml) (API + PostgreSQL) 
 
 ## Known Limitations
 
-- **Unverified mailboxes:** `0` of `72` founder emails have been individually mailbox-verified (`2` publicly listed, `50` pattern-inferred, `20` unknown). Live DNS MX checks confirm domain mail acceptance only, never individual inbox existence.
+- **Unverified mailboxes:** `0` of `72` founder emails have been individually mailbox-verified (`3` publicly listed direct contacts, `49` pattern-inferred, `20` unknown). Live DNS MX checks confirm domain mail acceptance only, never individual inbox existence, and inferred emails (including package-manifest pattern matches) stay `INFERRED`.
 - **Pending live hosting & visual browser verification:** Render/Vercel URLs and visual browser screenshots require pushing to GitHub and executing a quick live browser walkthrough (deployment configs are ready, CLI hosting/browser tools were absent locally).
 - **Point-in-time curated seed:** Startup/founder entries reflect researched snapshots (`lastVerifiedAt` shown per record) rather than live crawling.
 - **No OCR for scanned PDFs:** `pdf-parse` extracts embedded text layers; purely image-scanned PDFs require manual profile input.

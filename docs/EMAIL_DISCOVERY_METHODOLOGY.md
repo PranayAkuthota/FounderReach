@@ -11,9 +11,9 @@ Cold outreach fails—and damages sender reputation—when tools fabricate found
 
 | Status | Meaning | How Assigned |
 |---|---|---|
-| `PUBLICLY_LISTED` | Email explicitly published on an official company page, open-source profile, or personal blog | Recorded only with exact `sourceUrl` (e.g., `pranay@signoz.io`, `nikhil@appsmith.com`) |
-| `INFERRED` | RFC-compliant corporate pattern hypothesis (`{first}@{domain}`) | Derived deterministically from founder name + verified company domain |
-| `DOMAIN_VERIFIED` | Company domain confirmed to have active MX records accepting email | Upgraded from `INFERRED` **only** after live `dns.resolveMx(domain)` succeeds; **never** claims mailbox existence |
+| `PUBLICLY_LISTED` | Email explicitly published directly by the founder or official company profile (personal site, public bio, or official site) | Recorded only with exact `sourceUrl` (`3` founders: `pranay@signoz.io`, `nikhil@appsmith.com`, `karan@composio.dev`) |
+| `INFERRED` | RFC-compliant corporate pattern hypothesis (`{first}@{domain}`), including package-manifest corroborated patterns; never promoted to verified after MX | Derived from founder name + verified MX-active mail domain; keeps `INFERRED` classification even after `MX_VALID` (`49` founders) |
+| `DOMAIN_VERIFIED` | Company domain confirmed to have active MX records accepting email, with no individual email known | Assigned when domain MX succeeds without a published/verified personal mailbox; separate from address verification |
 | `MAILBOX_VERIFIED` | Specific individual inbox confirmed deliverable | Reserved strictly for an accredited verification provider or confirmed user reply; **0 records** marked as such in assignment |
 | `UNKNOWN` | No public email found and pattern not assumed | Stored as `email = null` (e.g., large multi-product companies with varied internal aliases) |
 

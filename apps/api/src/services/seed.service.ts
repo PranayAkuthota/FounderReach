@@ -185,7 +185,10 @@ export async function seedStartupDatabase(prisma: PrismaClient) {
       } else if (
         existingPrimary.verificationStatus === 'UNCHECKED' ||
         existingPrimary.verificationStatus === 'PATTERN_INFERRED' ||
-        existingPrimary.verificationStatus === 'UNKNOWN'
+        existingPrimary.verificationStatus === 'UNKNOWN' ||
+        existingPrimary.domain !== f.contact.domain ||
+        existingPrimary.isPubliclyListed !== f.contact.isPubliclyListed ||
+        existingPrimary.sourceUrl !== (f.contact.sourceUrl ?? null)
       ) {
         await prisma.founderContact.update({
           where: { id: existingPrimary.id },

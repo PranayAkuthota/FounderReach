@@ -173,6 +173,8 @@ export interface FounderStartupFeatures {
   almaMaters: string[];
   educationSummary: string | null;
   hasContactInfo: boolean;
+  sourcesCount: number;
+  documentedText: string;
 }
 
 export function extractProfileFeatures(profile: {
@@ -249,10 +251,13 @@ export function extractFounderStartupFeatures(founder: {
   id: string;
   fullName: string;
   roleTitle: string;
+  bioSummary?: string;
   educationSummary: string | null;
   almaMaters: string[];
   priorCompanies: string[];
   expertiseTags: string[];
+  experiences?: Array<{ highlights: string | null }>;
+  _count?: { sources: number };
   contacts: Array<{ email: string | null; domain: string }>;
   startup: {
     id: string;
@@ -289,6 +294,12 @@ export function extractFounderStartupFeatures(founder: {
     startupRoleFamilies.add('PRODUCT');
   }
 
+  const experienceHighlights = (founder.experiences ?? [])
+    .map((e) => e.highlights)
+    .filter((h): h is string => Boolean(h))
+    .join(' ');
+  const documentedText = `${founder.bioSummary ?? ''} ${experienceHighlights}`.toLowerCase().trim();
+
   return {
     founderId: founder.id,
     founderName: founder.fullName,
@@ -307,7 +318,9 @@ export function extractFounderStartupFeatures(founder: {
     priorCompanies: founder.priorCompanies,
     almaMaters: founder.almaMaters,
     educationSummary: founder.educationSummary,
-    hasContactInfo: founder.contacts.some((c) => Boolean(c.email) || Boolean(c.domain)),
+    hasContactInfo: founder.contacts.some((c) => Boolean(c.email)),
+    sourcesCount: founder._count?.sources ?? 1,
+    documentedText,
   };
 }
 
@@ -520,14 +533,20 @@ export function scoreFounderMatch(
 
     for (const proj of profile.projects) {
       const projText = `${proj.name} ${proj.description} ${(proj.techStack ?? []).join(' ')}`.toLowerCase();
-      const hits = Array.from(keywords).filter((kw) => kw.length >= 2 && projText.includes(kw));
-      if (hits.length > 0) {
+      const hits = Array.from(keywords).filter(
+        (kw) => kw.length >= 2 && projText.includes(kw),
+      );
+      const bioKeywords = (proj.techStack ?? [])
+        .map((t) => normalizeToken(t))
+        .filter((kw) => kw.length >= 2 && target.documentedText.includes(kw));
+      const allHits = Array.from(new Set([...hits, ...bioKeywords]));
+      if (allHits.length > 0) {
         relevantProjects.push(proj.name);
         evidence.push({
           type: 'PROJECT',
           label: `Relevant project: ${proj.name}`,
           candidateFact: proj.name,
-          founderFact: hits.slice(0, 2).join(', '),
+          founderFact: allHits.slice(0, 2).join(', '),
           isExact: true,
         });
       }
@@ -745,12 +764,13 @@ export function scoreFounderMatch(
   }
 
   let targetCoverage = 0;
-  if (target.techStack.size > 0 && target.hiringRoles.length > 0) targetCoverage += 15;
+  if (target.techStack.size > 0 && target.hiringRoles.length > 0) targetCoverage += 14;
   else if (target.techStack.size > 0 || target.hiringRoles.length > 0) targetCoverage += 8;
-  if (target.expertiseTags.size > 0) targetCoverage += 10;
-  if (target.priorCompanies.length > 0) targetCoverage += 10;
-  if (target.almaMaters.length > 0 || target.educationSummary) targetCoverage += 8;
-  if (target.hasContactInfo) targetCoverage += 7;
+  if (target.expertiseTags.size > 0) targetCoverage += 9;
+  if (target.priorCompanies.length > 0) targetCoverage += 9;
+  if (target.almaMaters.length > 0 || target.educationSummary) targetCoverage += 7;
+  if (target.hasContactInfo) targetCoverage += 6;
+  if (target.sourcesCount >= 2) targetCoverage += 5;
 
   const confidenceScore = Math.min(100, candidateCoverage + targetCoverage);
   const confidenceLevel: 'HIGH' | 'MEDIUM' | 'LOW' =
@@ -837,6 +857,8 @@ export async function recomputeMatchesForUser(
     prisma.founder.findMany({
       include: {
         startup: true,
+        experiences: { select: { highlights: true } },
+        _count: { select: { sources: true } },
         contacts: { where: { isPrimary: true }, select: { email: true, domain: true } },
       },
     }),

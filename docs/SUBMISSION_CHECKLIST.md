@@ -9,7 +9,7 @@
 
 - [x] **Monorepo Architecture & Type Safety:** Shared contracts (`packages/shared`), Express/Prisma API (`apps/api`), React/Vite SPA (`apps/web`).
 - [x] **Authentication & Candidate Intelligence:** Registration, login, logout, session restoration, bcrypt + JWT, 5 MB PDF upload (`%PDF-` check + `pdf-parse`), and structured profile editing.
-- [x] **Curated Indian Startup & Founder Dataset:** `40` real startups, `72` founders, and `72` primary contacts (`2` publicly listed, `50` inferred, `20` unknown, `0` mailbox verified) seeded idempotently into PostgreSQL.
+- [x] **Curated Indian Startup & Founder Dataset:** `40` real startups, `72` founders, and `72` primary contacts (`3` publicly listed, `49` inferred, `20` unknown, `0` mailbox verified) seeded idempotently into PostgreSQL.
 - [x] **Live DNS MX Checks & Transparency:** On-demand `dns.promises.resolveMx` domain checks with explicit warning that MX records do not verify individual mailboxes.
 - [x] **Explainable Matching Engine:** Deterministic 6-dimension weighted scoring (`30/20/20/15/10/5`) with separate confidence scoring and missing-data transparency.
 - [x] **Evidence-First Email Studio & Safe Test Send:** Evidence manifest, deterministic + optional Ollama composer, autosave, overwrite protection, and `SAFE_TEST_SEND_ONLY=true` blocking real founder recipients.

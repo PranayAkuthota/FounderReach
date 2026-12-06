@@ -34,7 +34,8 @@ export interface PersonalizationContext {
     almaMaters: string[];
     priorCompanies: string[];
     expertiseTags: string[];
-    sources: Array<{ label: string; url: string }>;
+    experiences?: Array<{ title: string; organization: string; highlights: string | null }>;
+  sources: Array<{ label: string; url: string }>;
     startup: {
       name: string;
       tagline: string;
@@ -139,6 +140,11 @@ export function extractPersonalizationEvidence(ctx: PersonalizationContext): {
     excludedFacts.push('Founder prior company history excluded (not publicly sourced)');
   }
 
+  const documentedHighlight = ctx.founder.experiences?.find((e) => Boolean(e.highlights))?.highlights ?? null;
+  if (documentedHighlight) {
+    founderFactsUsed.push(`Documented founder work: ${documentedHighlight}`);
+  }
+
   if (ctx.founder.almaMaters.length > 0) {
     founderFactsUsed.push(`Founder alma mater: ${ctx.founder.almaMaters.join(', ')}`);
   } else {
@@ -235,6 +241,8 @@ export function composeDeterministicEmail(
   const { explanation, evidenceUsed, selectedProject, selectedCompany, selectedSkills } =
     extractPersonalizationEvidence(ctx);
 
+  const documentedHighlight = ctx.founder.experiences?.find((e) => Boolean(e.highlights))?.highlights ?? null;
+
   const subject = buildSubject(ctx, options.purpose, selectedSkills);
   const greeting = `Hi ${ctx.founder.firstName},`;
 
@@ -252,6 +260,11 @@ export function composeDeterministicEmail(
     opening = `I'm reaching out after reading about ${startup.name}'s focus on ${taglineClean}.`;
   } else {
     opening = `I came across ${startup.name}'s work on ${taglineClean} while researching ${startup.sector} teams in ${startup.hqCity}.`;
+  }
+
+  if (documentedHighlight && options.length === 'MEDIUM') {
+    const cleanHighlight = documentedHighlight.replace(/\.$/, '');
+    opening += ` In particular, your work as ${ctx.founder.roleTitle} on ${cleanHighlight.charAt(0).toLowerCase()}${cleanHighlight.slice(1)} stood out.`;
   }
 
   if (sharedCompany) {

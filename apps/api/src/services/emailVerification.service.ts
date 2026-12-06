@@ -65,8 +65,8 @@ export function classifyPostMxConfidence(params: {
 } {
   if (!params.email) {
     return {
-      emailConfidence: 'UNKNOWN',
-      verificationStatus: params.mxValid ? 'UNKNOWN' : 'MX_INVALID',
+      emailConfidence: params.mxValid ? 'DOMAIN_VERIFIED' : 'UNKNOWN',
+      verificationStatus: params.mxValid ? 'MX_VALID' : 'MX_INVALID',
     };
   }
 
@@ -84,9 +84,10 @@ export function classifyPostMxConfidence(params: {
     };
   }
 
-  // Pattern hypothesis: valid MX proves domain receives mail, NOT that the specific mailbox exists
+  // Pattern hypothesis: never turn an inferred email into a "verified" confidence level
+  // merely because the domain has valid DNS MX records.
   return {
-    emailConfidence: params.mxValid ? 'DOMAIN_VERIFIED' : 'INFERRED',
+    emailConfidence: 'INFERRED',
     verificationStatus: params.mxValid ? 'MX_VALID' : 'MX_INVALID',
   };
 }

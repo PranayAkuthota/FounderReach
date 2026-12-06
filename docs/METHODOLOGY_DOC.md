@@ -64,13 +64,20 @@ Because no external paid founder database or automated scraping farm is appropri
 
 ### Source Categories & Provenance Structure
 
-Startups and founders were prioritized for relevance to software engineering, backend, full-stack, and AI/ML candidates, using public sources including:
+Startups and founders were prioritized for relevance to software engineering, backend, full-stack, and AI/ML candidates, using permitted multi-source public triangulation including:
 
-- Official company websites, About/Team pages, engineering blogs, and careers pages
-- Public product announcements, open-source repositories, and press coverage
-- Public founder interviews, podcasts, talks, and social/professional profiles (LinkedIn / X / GitHub)
+- Official company websites, `/about` / leadership pages, engineering blogs, and careers pages
+- Official open-source package registries (`npm`, `PyPI`) and public GitHub organizations/maintainer profiles
+- Accelerator portfolios (Y Combinator company directories) and conference speaker bios (e.g., QCon)
+- Academic faculty directories, founder personal sites (`nadh.in`, `kvaidya.com`, `nithinkamath.me`, `pranayprateek.com`, `arpitmohan.com`), and public social/professional profiles (LinkedIn / X / GitHub)
 
-Every startup and founder record carries explicit metadata (`website`, `sourceUrl`, `sourceType`, `evidenceSummary` / `backgroundSummary`, `lastVerifiedAt`, and confidence/freshness status). Because company hiring status, headcount, and roles change rapidly, `lastVerifiedAt` timestamps are surfaced in the UI so candidates treat seeded attributes as point-in-time references rather than real-time HR feeds.
+Following an independent dataset quality & MX audit across all 40 domains:
+
+- **Invalid non-MX contact domains repaired:** DNS MX checks revealed `dozeehealth.ai` and `kazam.energy` returned `ENODATA` (no MX records), while Dozee publishes `contact@dozee.us` (`dozee.us`, Google Workspace MX) and Kazam publishes `support@kazam.in` (`kazam.in`, Google Workspace MX). Contact domains and pattern hypotheses were corrected accordingly.
+- **Leadership currency updated:** Freshworks' `Shan Krishnasamy` was updated from active Co-founder to `Co-founder (Former CTO)` based on Freshworks' current leadership page, and `Setu` founders include verified transition context (acquired by Pine Labs; RBIH leadership).
+- **Entity-collision prevention:** Automated/search-engine same-name matches (such as an unrelated HCI researcher sharing a founder's name) were explicitly excluded after inspecting primary pages directly.
+
+Every startup and founder record carries explicit metadata (`websiteUrl`, `sourceUrl`, `sourceUrls`, `capturedAt`, `lastVerifiedAt`, and confidence/freshness status) plus a **Founder Research Panel** showing what is verified, what remains uncertain, missing fields, and suggested next ethical research steps.
 
 ---
 
@@ -80,18 +87,18 @@ FounderReach enforces strict honesty in contact discovery and distinguishes five
 
 | Tier | Meaning | Seeded Count (72 Founders) |
 | --- | --- | ---: |
-| `PUBLICLY_LISTED` | Explicitly published on an official website, documentation page, blog, or public social profile | **2** (`pranay@signoz.io`, `nikhil@appsmith.com`) |
-| `DOMAIN_VERIFIED` | Official company domain has confirmed DNS MX records (populated dynamically via DNS MX check) | **0** at seed (live DNS check updates on demand) |
-| `INFERRED` | Derived from the startup's official domain using standard Indian/global founder pattern conventions (e.g., `first@domain`, `first.last@domain`), tagged explicitly with `emailType` and `verificationStatus` | **50** |
-| `MAILBOX_VERIFIED` | Individual mailbox delivery confirmed via a sanctioned verification service | **0** |
-| `UNKNOWN` | No verified public address or reliable pattern available; not fabricated | **20** |
+| `PUBLICLY_LISTED` | Exact email explicitly published directly by the founder or official company profile (personal contact site, public profile, or official docs) | **3** (`pranay@signoz.io`, `nikhil@appsmith.com`, `karan@composio.dev`) |
+| `INFERRED` | Email pattern or address derived from a corporate-domain pattern (corroborated by domain MX or package-manifest pattern evidence where noted, never treated as verified founder contact details) | **49** |
+| `DOMAIN_VERIFIED` | Domain has valid mail-routing (DNS MX) records confirmed, with no individual personal email published or verified | **0** at seed (assigned on demand only when MX passes without an individual email, or displayed separately as domain MX status for `INFERRED` / `PUBLICLY_LISTED` records) |
+| `MAILBOX_VERIFIED` | Individual mailbox delivery confirmed via a legitimate verification method | **0** |
+| `UNKNOWN` | No sufficiently reliable contact information found (`email = null`); primarily large unicorn/late-stage leaders without public individual addresses | **20** |
 
-### Important Verification Facts & DNS MX Accuracy
+### Why Multi-Source Discovery Matters & Avoiding False Confidence
 
-- **Zero individual mailboxes verified:** `0` founder mailboxes have been individually verified in this build. FounderReach never labels an unverified or pattern-inferred address as verified.
-- **How DNS MX checks are used (and what they do NOT prove):** On demand (and tested live during verification against `signoz.io` and `sarvam.ai`), the backend calls Node.js `dns.promises.resolveMx(domain)` and inspects the returned mail-exchanger hostnames to identify likely providers (such as `Google Workspace` or `Microsoft 365`) and record `domainHasMx = true`.
-- **Crucial technical distinction:** A valid DNS MX record proves **only that the domain is configured to accept inbound email**. It does **not** prove that a specific individual mailbox (such as `founder@domain.com`) exists, accepts mail, or is not behind a catch-all policy.
-- **Why direct SMTP `VRFY` / `RCPT TO` probing is avoided:** Direct port-25 mailbox probing from consumer or cloud servers is frequently blocked, throttled, misled by catch-all configurations, or flagged as abusive spam-reconnaissance behaviour. Keeping SMTP probing disabled protects reputation while keeping contact uncertainty transparent.
+- **Beyond obvious sources without overclaiming package metadata:** Checking founder personal websites uncovered `karan@composio.dev` directly on Karan Vaidya's personal site (`https://kvaidya.com`, `mailto:karan@composio.dev`), upgrading it to `PUBLICLY_LISTED`. Official `npm` / `PyPI` package manifests (`@appsmithorg/design-system`, `truefoundry`, `@suprsend/node-sdk`, `portkey-ai`, `composio-core`) were audited too, but **npm/PyPI package maintainer fields are intentionally NOT treated as `PUBLICLY_LISTED` verified personal founder contact details** because package publish aliases may be CI or role inboxes; instead, they remain `INFERRED` (`CORROBORATED_PATTERN`) with the registry link preserved as supporting pattern evidence.
+- **Why inferred addresses NEVER turn into verified addresses after DNS MX:** When DNS MX verification (`dns.promises.resolveMx(domain)`) passes for an `INFERRED` email, FounderReach records `verificationStatus = 'MX_VALID'`, `mxValid = true`, mail provider (`Google Workspace`, `Microsoft 365`, `Proofpoint`, `Zoho Mail`), and `verifiedAt` ("Last checked date"), while **keeping `emailConfidence` strictly `INFERRED`**. An amber/neutral indicator and explicit explanation clarify that domain MX routing proves only that the domain receives mail—**never** that an individual mailbox exists or avoids catch-all acceptance.
+- **What happens when information is unavailable:** If no public address or reliable pattern exists (e.g., `20` executives at late-stage companies), `email` remains `null` (`UNKNOWN`), matching weights award `0` points for missing evidence rather than inflating coverage scores, and the **Founder Research Panel** surfaces concrete next ethical steps (DNS MX check, public talks/GitHub/OSS manifests, or official company leadership channels).
+- **Why direct SMTP `VRFY` / `RCPT TO` probing is avoided:** Port-25 probing from cloud hosts is blocked, rate-limited, fooled by catch-all policies, and indistinguishable from spam reconnaissance. Keeping SMTP probing off prevents false verification badges and preserves sender reputation.
 
 ---
 
@@ -209,13 +216,13 @@ FounderReach is organized as an npm workspaces TypeScript monorepo (`packages/sh
 
 ## 8. Limitations and trade-offs
 
-1. **Zero individual mailbox verification:** None of the `72` founder emails have had individual SMTP mailbox delivery verified. Only `2` addresses are `PUBLICLY_LISTED`, `50` are explicitly labeled `INFERRED`, and `20` remain `UNKNOWN`.
-2. **No live production deployment URL yet:** Render (`render.yaml`) and Vercel (`apps/web/vercel.json`) configurations and `docs/DEPLOYMENT_GUIDE.md` are prepared, but the repository has not yet been pushed to GitHub or deployed to public Render/Vercel URLs from this local machine because hosting CLIs and GitHub CLI authentication were not active.
-3. **Visual browser rendering not executed:** Although end-to-end HTTP workflows (20 steps through the Vite dev proxy against live PostgreSQL) and integration tests pass, `chrome_devtools` MCP and headless Chromium/Playwright were unavailable in this environment, so pixel-level browser layout and visual interaction still require a manual walkthrough before final submission.
-4. **No live web crawler or auto-refresh:** The curated `40`-startup / `72`-founder dataset represents a point-in-time snapshot (`lastVerifiedAt` recorded per entry). Founder departures, new funding rounds, or domain changes are not auto-crawled.
-5. **Local `LOCAL_PREVIEW` default without SMTP credentials:** Unless `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are populated, test sends record local preview receipts in PostgreSQL rather than delivering a real inbox message—intentional for zero-credential reliability, but requiring SMTP configuration for live inbox delivery demos.
-6. **Heuristic PDF extraction trade-offs:** Local `pdf-parse` extraction handles standard text-based resumes reliably (including small PDFs via explicit buffer byte-offset slicing), but image-only scanned PDFs (requiring OCR) or highly unconventional multi-column resume layouts may need manual profile review edits in `/app/profile`.
-7. **Simple keyword/rule matching vs semantic embeddings:** The deterministic 6-dimension matcher is fast, zero-cost, and 100% explainable, at the trade-off of missing nuanced semantic synonyms outside its normalized skill/domain synonym maps.
+1. **Zero individual mailbox verification:** None of the `72` founder emails have had individual SMTP mailbox delivery verified. Only `3` addresses are `PUBLICLY_LISTED`, `49` are explicitly labeled `INFERRED`, and `20` remain `UNKNOWN`.
+2. **Domain MX vs corporate alias nuance:** Auditing all 40 domains caught and fixed 2 non-MX marketing domains (`dozeehealth.ai` -> `dozee.us`, `kazam.energy` -> `kazam.in`), while 38 other domains pass DNS MX (`Google Workspace`, `Microsoft 365`, `Proofpoint`, `Zoho Mail`). However, catch-all domain policies cannot be safely ruled out without explicit mailbox verification.
+3. **Why founder discovery remains structurally difficult:** Late-stage founders rarely publish direct emails openly; personal sites sometimes obscure addresses (e.g., `nadh.in/contact/` behind Cloudflare protection); and common Indian founder names suffer frequent search-engine entity collisions (requiring strict verification against primary company pages).
+4. **No live web crawler or auto-refresh:** The curated `40`-startup / `72`-founder dataset represents a point-in-time snapshot (`lastVerifiedAt` recorded per entry). Founder transitions or new domain changes are not auto-crawled.
+5. **Local `LOCAL_PREVIEW` default without SMTP credentials:** Unless `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are populated, test sends record local preview receipts in PostgreSQL rather than delivering a real inbox message—intentional for zero-credential reliability, while keeping `SAFE_TEST_SEND_ONLY=true`.
+6. **Heuristic PDF extraction & rule matching trade-offs:** Local `pdf-parse` requires embedded text layers (no OCR for image-only scans), and deterministic matching avoids opaque embedding hallucinations at the cost of narrower synonym coverage.
+7. **Visual browser QA pending live deployment walkthrough:** Deployment manifests (`render.yaml`, `apps/web/vercel.json`) are committed on GitHub (`main`), while live Render/Vercel deployment and manual Chrome walkthrough + screenshot capture remain for final hosting setup because local `chrome_devtools` automation was unavailable.
 
 ---
 
