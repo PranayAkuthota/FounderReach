@@ -17,8 +17,8 @@ FounderReach uses a two-service architecture with zero paid API keys:
 1. Push this repository to your GitHub account (`gh auth login` or standard `git remote add origin ... && git push -u origin main`).
 2. In Render Dashboard, choose **New → Blueprint** and select your GitHub repository (Render detects [render.yaml](../render.yaml)).
    - *Or* connect an external free **Neon PostgreSQL** URL as `DATABASE_URL` in a Render Web Service with:
-     - **Build Command:** `npm install && npm run build && npm run db:generate`
-     - **Start Command:** `npm --workspace=@founderreach/api exec prisma migrate deploy && npm --workspace=@founderreach/api run db:seed:prod && npm --workspace=@founderreach/api run start`
+     - **Build Command:** `npm ci --include=dev && npm run db:generate && npm run build:api`
+     - **Start Command:** `npm --workspace=@founderreach/api run db:migrate:deploy && npm --workspace=@founderreach/api run db:seed:prod && npm --workspace=@founderreach/api run start`
      - **Health Check Path:** `/api/health`
 3. Verify `https://<your-api>.onrender.com/api/health` returns `200 OK` with `"database":{"connected":true}`.
 

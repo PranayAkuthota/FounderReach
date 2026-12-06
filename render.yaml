@@ -3,8 +3,8 @@ services:
     name: founderreach-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build && npm run db:generate
-    startCommand: npm --workspace=@founderreach/api exec prisma migrate deploy && npm --workspace=@founderreach/api run db:seed:prod && npm --workspace=@founderreach/api run start
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api
+    startCommand: npm --workspace=@founderreach/api run db:migrate:deploy && npm --workspace=@founderreach/api run db:seed:prod && npm --workspace=@founderreach/api run start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

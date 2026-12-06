@@ -9,8 +9,9 @@
   ],
   "scripts": {
     "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --workspace=@founderreach/api\" \"npm run dev --workspace=@founderreach/web\"",
-    "build": "npm run build --workspace=@founderreach/shared && npm run build --workspace=@founderreach/api && npm run build --workspace=@founderreach/web",
-    "typecheck": "npm run typecheck --workspace=@founderreach/shared && npm run typecheck --workspace=@founderreach/api && npm run typecheck --workspace=@founderreach/web",
+    "build": "npm run db:generate && npm run build --workspace=@founderreach/shared && npm run build --workspace=@founderreach/api && npm run build --workspace=@founderreach/web",
+    "build:api": "npm run db:generate && npm run build --workspace=@founderreach/shared && npm run build --workspace=@founderreach/api",
+    "typecheck": "npm run db:generate && npm run typecheck --workspace=@founderreach/shared && npm run typecheck --workspace=@founderreach/api && npm run typecheck --workspace=@founderreach/web",
     "lint": "eslint packages apps --ext .ts,.tsx",
     "format": "prettier --write \"packages/**/*.{ts,tsx,json}\" \"apps/**/*.{ts,tsx,json,css}\" \"docs/**/*.md\"",
     "test": "npm run test --workspace=@founderreach/api",

@@ -5,12 +5,15 @@ import { z } from 'zod';
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
 
+const DEV_JWT_FALLBACK = 'local-dev-secret-change-in-prod';
+const DEV_DB_FALLBACK = 'postgresql://postgres:postgres@localhost:5432/founderreach?schema=public';
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  JWT_SECRET: z.string().min(8).default('local-dev-secret-change-in-prod'),
+  JWT_SECRET: z.string().min(8, 'JWT_SECRET must be at least 8 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   SAFE_TEST_SEND_ONLY: z
     .string()
@@ -30,16 +33,33 @@ const EnvSchema = z.object({
   OLLAMA_MODEL: z.string().optional().default('llama3.2:3b'),
 });
 
-const parsed = EnvSchema.safeParse({
-  ...process.env,
-  DATABASE_URL:
-    process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/founderreach?schema=public',
-});
+export type ValidatedEnv = z.infer<typeof EnvSchema>;
 
-if (!parsed.success) {
-  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
-  process.exit(1);
+function loadValidatedEnv(): ValidatedEnv {
+  const nodeEnv = process.env.NODE_ENV ?? 'development';
+  const isProd = nodeEnv === 'production';
+
+  const rawInput = {
+    ...process.env,
+    NODE_ENV: nodeEnv,
+    DATABASE_URL: isProd ? process.env.DATABASE_URL : (process.env.DATABASE_URL ?? DEV_DB_FALLBACK),
+    JWT_SECRET: isProd ? process.env.JWT_SECRET : (process.env.JWT_SECRET ?? DEV_JWT_FALLBACK),
+  };
+
+  const parsed = EnvSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    const errors = parsed.error.flatten().fieldErrors;
+    console.error('Invalid environment configuration:', errors);
+    throw new Error(`Invalid environment configuration: ${JSON.stringify(errors)}`);
+  }
+
+  if (isProd && parsed.data.JWT_SECRET === DEV_JWT_FALLBACK) {
+    console.error('Invalid environment configuration: JWT_SECRET cannot use the local development default in production.');
+    throw new Error('JWT_SECRET must be explicitly set to a strong secret in production.');
+  }
+
+  return parsed.data;
 }
 
-export const env = parsed.data;
+export const env: ValidatedEnv = loadValidatedEnv();
 
