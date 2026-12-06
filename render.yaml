@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: founderreach-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build && npm run db:generate
+    startCommand: npm --workspace=@founderreach/api exec prisma migrate deploy && npm --workspace=@founderreach/api run db:seed:prod && npm --workspace=@founderreach/api run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: founderreach-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: SAFE_TEST_SEND_ONLY
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false
+
+databases:
+  - name: founderreach-db
+    plan: free
+    databaseName: founderreach
+    user: founderreach
+

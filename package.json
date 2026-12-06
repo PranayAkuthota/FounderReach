@@ -1,0 +1,36 @@
+{
+  "name": "founderreach",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FounderReach — India-first, evidence-grounded founder discovery and personalized cold-outreach platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --workspace=@founderreach/api\" \"npm run dev --workspace=@founderreach/web\"",
+    "build": "npm run build --workspace=@founderreach/shared && npm run build --workspace=@founderreach/api && npm run build --workspace=@founderreach/web",
+    "typecheck": "npm run typecheck --workspace=@founderreach/shared && npm run typecheck --workspace=@founderreach/api && npm run typecheck --workspace=@founderreach/web",
+    "lint": "eslint packages apps --ext .ts,.tsx",
+    "format": "prettier --write \"packages/**/*.{ts,tsx,json}\" \"apps/**/*.{ts,tsx,json,css}\" \"docs/**/*.md\"",
+    "test": "npm run test --workspace=@founderreach/api",
+    "db:generate": "npm run db:generate --workspace=@founderreach/api",
+    "db:migrate": "npm run db:migrate --workspace=@founderreach/api",
+    "db:seed": "npm run db:seed --workspace=@founderreach/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.16.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.16.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.16",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+

@@ -1,0 +1,16 @@
+CREATE TYPE "EmailPurpose" AS ENUM ('INTERNSHIP', 'FULLSTACK', 'BACKEND', 'AIML', 'GENERAL_INTRO');
+CREATE TYPE "EmailLength" AS ENUM ('SHORT', 'MEDIUM');
+
+ALTER TABLE "EmailDraft"
+  ADD COLUMN "matchId" TEXT,
+  ADD COLUMN "purpose" "EmailPurpose" NOT NULL DEFAULT 'INTERNSHIP',
+  ADD COLUMN "length" "EmailLength" NOT NULL DEFAULT 'SHORT',
+  ADD COLUMN "wordCount" INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN "explanationJson" JSONB NOT NULL DEFAULT '{}',
+  ALTER COLUMN "tone" SET DEFAULT 'CONCISE_DIRECT';
+
+CREATE INDEX "EmailDraft_userId_updatedAt_idx" ON "EmailDraft"("userId", "updatedAt" DESC);
+
+ALTER TABLE "EmailDraft"
+  ADD CONSTRAINT "EmailDraft_matchId_fkey" FOREIGN KEY ("matchId") REFERENCES "Match"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
