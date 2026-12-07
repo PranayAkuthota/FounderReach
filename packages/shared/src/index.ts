@@ -173,6 +173,7 @@ export const EducationItemSchema = z.object({
   institution: z.string().trim().min(1).max(160),
   degree: z.string().trim().max(120).optional().default(''),
   field: z.string().trim().max(120).optional().default(''),
+  startYear: z.number().int().min(1970).max(2035).nullable().optional(),
   graduationYear: z.number().int().min(1970).max(2035).nullable().optional(),
 });
 export type EducationItem = z.infer<typeof EducationItemSchema>;
@@ -181,15 +182,16 @@ export const PastCompanyItemSchema = z.object({
   company: z.string().trim().min(1).max(160),
   role: z.string().trim().max(120).optional().default(''),
   duration: z.string().trim().max(80).optional().default(''),
-  highlights: z.string().trim().max(500).optional().default(''),
+  highlights: z.string().trim().max(1500).optional().default(''),
 });
 export type PastCompanyItem = z.infer<typeof PastCompanyItemSchema>;
 
 export const ProjectItemSchema = z.object({
   name: z.string().trim().min(1).max(160),
-  description: z.string().trim().max(500).optional().default(''),
+  description: z.string().trim().max(1500).optional().default(''),
   techStack: z.array(z.string().trim().max(60)).optional().default([]),
   url: z.string().trim().max(300).optional().default(''),
+  highlights: z.array(z.string().trim().max(400)).optional(),
 });
 export type ProjectItem = z.infer<typeof ProjectItemSchema>;
 
@@ -304,6 +306,7 @@ export interface ResumeExtractionResult {
     portfolioUrl: string | null;
   };
   fieldConfidence: Record<string, FieldExtractionConfidence>;
+  fieldEvidence?: Record<string, string>;
   needsReviewFields: string[];
   warnings: string[];
 }

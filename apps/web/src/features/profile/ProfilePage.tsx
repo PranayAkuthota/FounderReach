@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type {
   CandidateProfileDTO,
+  EducationItem,
   PastCompanyItem,
   ProjectItem,
   ResumeExtractionResult,
@@ -94,6 +95,7 @@ interface FormState {
   college: string;
   degree: string;
   graduationYear: string;
+  education: EducationItem[];
   currentRole: string;
   yearsOfExperience: string;
   summary: string;
@@ -110,14 +112,40 @@ interface FormState {
 }
 
 function profileToForm(p: CandidateProfileDTO): FormState {
+  const education: EducationItem[] =
+    p.education && p.education.length > 0
+      ? p.education.map((ed) => ({
+          institution: ed.institution ?? '',
+          degree: ed.degree ?? '',
+          field: ed.field ?? '',
+          startYear: ed.startYear ?? null,
+          graduationYear: ed.graduationYear ?? null,
+        }))
+      : p.college || p.degree || p.graduationYear
+        ? [
+            {
+              institution: p.college ?? '',
+              degree: p.degree ?? '',
+              field: '',
+              startYear: null,
+              graduationYear: p.graduationYear ?? null,
+            },
+          ]
+        : [];
+
   return {
     fullName: p.fullName ?? '',
     testEmail: p.testEmail ?? p.email,
     phone: p.phone ?? '',
     currentLocation: p.currentLocation ?? '',
-    college: p.college ?? '',
-    degree: p.degree ?? '',
-    graduationYear: p.graduationYear ? String(p.graduationYear) : '',
+    college: p.college ?? education[0]?.institution ?? '',
+    degree: p.degree ?? education[0]?.degree ?? '',
+    graduationYear: p.graduationYear
+      ? String(p.graduationYear)
+      : education[0]?.graduationYear
+        ? String(education[0].graduationYear)
+        : '',
+    education,
     currentRole: p.currentRole ?? '',
     yearsOfExperience: p.yearsOfExperience !== null ? String(p.yearsOfExperience) : '',
     summary: p.summary ?? '',
@@ -175,13 +203,29 @@ export function ProfilePage() {
         const ex = result.extracted;
         const mergedSkills = Array.from(new Set([...prev.skills, ...ex.skills]));
         const mergedInterests = Array.from(new Set([...prev.interests, ...ex.interests]));
+        const nextEducation =
+          ex.education.length > 0
+            ? ex.education.map((ed) => ({
+                institution: ed.institution ?? '',
+                degree: ed.degree ?? '',
+                field: ed.field ?? '',
+                startYear: ed.startYear ?? null,
+                graduationYear: ed.graduationYear ?? null,
+              }))
+            : prev.education;
+        const primaryEdu = nextEducation[0];
         return {
           ...prev,
           phone: ex.phone ?? prev.phone,
           currentLocation: ex.currentLocation ?? prev.currentLocation,
-          college: ex.college ?? prev.college,
-          degree: ex.degree ?? prev.degree,
-          graduationYear: ex.graduationYear ? String(ex.graduationYear) : prev.graduationYear,
+          college: primaryEdu?.institution || ex.college || prev.college,
+          degree: primaryEdu?.degree || ex.degree || prev.degree,
+          graduationYear: primaryEdu?.graduationYear
+            ? String(primaryEdu.graduationYear)
+            : ex.graduationYear
+              ? String(ex.graduationYear)
+              : prev.graduationYear,
+          education: nextEducation,
           currentRole: ex.currentRole ?? prev.currentRole,
           summary: ex.summary ?? prev.summary,
           skills: mergedSkills,
@@ -254,15 +298,28 @@ export function ProfilePage() {
     if (!form) return {};
     const gradYearNum = form.graduationYear.trim() ? Number(form.graduationYear.trim()) : null;
     const expNum = form.yearsOfExperience.trim() ? Number(form.yearsOfExperience.trim()) : null;
+    const validEducation = form.education
+      .map((ed) => ({
+        institution: ed.institution.trim(),
+        degree: ed.degree.trim(),
+        field: ed.field.trim(),
+        startYear: ed.startYear ?? null,
+        graduationYear: ed.graduationYear ?? null,
+      }))
+      .filter((ed) => ed.institution.length > 0 || ed.degree.length > 0);
+    const primaryEdu = validEducation[0];
 
     return {
       fullName: form.fullName.trim(),
       testEmail: form.testEmail.trim(),
       phone: form.phone.trim() || null,
       currentLocation: form.currentLocation.trim() || null,
-      college: form.college.trim() || null,
-      degree: form.degree.trim() || null,
-      graduationYear: gradYearNum && !Number.isNaN(gradYearNum) ? gradYearNum : null,
+      college: primaryEdu?.institution || form.college.trim() || null,
+      degree: primaryEdu?.degree || form.degree.trim() || null,
+      graduationYear:
+        primaryEdu?.graduationYear ??
+        (gradYearNum && !Number.isNaN(gradYearNum) ? gradYearNum : null),
+      education: validEducation,
       currentRole: form.currentRole.trim() || null,
       yearsOfExperience: expNum !== null && !Number.isNaN(expNum) ? expNum : null,
       summary: form.summary.trim() || null,
@@ -272,7 +329,13 @@ export function ProfilePage() {
       preferredLocations: form.preferredLocations,
       targetRoles: form.targetRoles,
       pastCompanies: form.pastCompanies.filter((c) => c.company.trim().length > 0),
-      projects: form.projects.filter((p) => p.name.trim().length > 0),
+      projects: form.projects
+        .filter((p) => p.name.trim().length > 0)
+        .map((p) => ({
+          ...p,
+          techStack: p.techStack.map((t) => t.trim()).filter(Boolean),
+          highlights: (p.highlights ?? []).map((h) => h.trim()).filter(Boolean),
+        })),
       linkedinUrl: form.linkedinUrl.trim() || null,
       githubUrl: form.githubUrl.trim() || null,
       portfolioUrl: form.portfolioUrl.trim() || null,
@@ -505,6 +568,37 @@ export function ProfilePage() {
                   </>
                 )}
               </p>
+
+              {Object.keys(extractionReview.fieldConfidence).length > 0 && (
+                <div className="mt-3 grid gap-1.5 rounded-md border border-border/70 bg-card/80 p-2.5 sm:grid-cols-2">
+                  {Object.entries(extractionReview.fieldConfidence).map(([field, confidence]) => {
+                    const evidence = extractionReview.fieldEvidence?.[field];
+                    return (
+                      <div key={field} className="flex flex-col gap-0.5 text-[11px]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-foreground">{field}</span>
+                          <Badge
+                            variant={
+                              confidence === 'HIGH'
+                                ? 'success'
+                                : confidence === 'MEDIUM'
+                                  ? 'primary'
+                                  : 'warning'
+                            }
+                          >
+                            {confidence === 'LOW' ? 'Needs Review' : confidence}
+                          </Badge>
+                        </div>
+                        {evidence && (
+                          <span className="truncate text-muted-foreground" title={evidence}>
+                            {evidence}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -573,36 +667,168 @@ export function ProfilePage() {
         {/* Education */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GraduationCap className="h-4 w-4 text-primary" />
-              Education
-            </CardTitle>
-            <CardDescription>Used for alumni and academic background overlap.</CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-primary" />
+                  Education
+                </CardTitle>
+                <CardDescription>Used for alumni and academic background overlap.</CardDescription>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    education: [
+                      ...form.education,
+                      {
+                        institution: '',
+                        degree: '',
+                        field: '',
+                        startYear: null,
+                        graduationYear: null,
+                      },
+                    ],
+                  })
+                }
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Education
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
-            <Input
-              label="College / University"
-              placeholder="IIT Bombay / NIT Surathkal / BITS Pilani"
-              value={form.college}
-              onChange={(e) => setForm({ ...form, college: e.target.value })}
-              hint={reviewSet.has('college') ? 'Needs Review: verify institution' : undefined}
-            />
-            <Input
-              label="Degree"
-              placeholder="B.Tech in Computer Science"
-              value={form.degree}
-              onChange={(e) => setForm({ ...form, degree: e.target.value })}
-              hint={reviewSet.has('degree') ? 'Needs Review: verify degree' : undefined}
-            />
-            <Input
-              label="Graduation year"
-              type="number"
-              min={1970}
-              max={2035}
-              placeholder="2026"
-              value={form.graduationYear}
-              onChange={(e) => setForm({ ...form, graduationYear: e.target.value })}
-            />
+          <CardContent>
+            {form.education.length === 0 ? (
+              <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+                No education entries added yet. Upload a resume or click Add Education to enter
+                your college, degree, and specialization.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {form.education.map((edu, idx) => (
+                  <div
+                    key={idx}
+                    className="grid gap-3 rounded-md border border-border bg-muted/20 p-3 sm:grid-cols-2"
+                  >
+                    <Input
+                      label="College / University"
+                      placeholder="Indian Institute of Information Technology Nagpur"
+                      value={edu.institution}
+                      onChange={(e) => {
+                        const next = [...form.education];
+                        next[idx] = { ...edu, institution: e.target.value };
+                        setForm({
+                          ...form,
+                          education: next,
+                          ...(idx === 0 ? { college: e.target.value } : {}),
+                        });
+                      }}
+                      hint={
+                        idx === 0 && reviewSet.has('college')
+                          ? 'Needs Review: verify institution'
+                          : undefined
+                      }
+                    />
+                    <div className="flex items-end gap-2">
+                      <div className="flex-1">
+                        <Input
+                          label="Degree"
+                          placeholder="Bachelor of Technology (B.Tech)"
+                          value={edu.degree}
+                          onChange={(e) => {
+                            const next = [...form.education];
+                            next[idx] = { ...edu, degree: e.target.value };
+                            setForm({
+                              ...form,
+                              education: next,
+                              ...(idx === 0 ? { degree: e.target.value } : {}),
+                            });
+                          }}
+                          hint={
+                            idx === 0 && reviewSet.has('degree')
+                              ? 'Needs Review: verify degree'
+                              : undefined
+                          }
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Remove education"
+                        onClick={() => {
+                          const next = form.education.filter((_, i) => i !== idx);
+                          setForm({
+                            ...form,
+                            education: next,
+                            college: next[0]?.institution ?? '',
+                            degree: next[0]?.degree ?? '',
+                            graduationYear: next[0]?.graduationYear
+                              ? String(next[0].graduationYear)
+                              : '',
+                          });
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </div>
+                    <Input
+                      label="Field of study"
+                      placeholder="Computer Science and Engineering"
+                      value={edu.field}
+                      onChange={(e) => {
+                        const next = [...form.education];
+                        next[idx] = { ...edu, field: e.target.value };
+                        setForm({ ...form, education: next });
+                      }}
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Input
+                        label="Start year"
+                        type="number"
+                        min={1970}
+                        max={2035}
+                        placeholder="2023"
+                        value={edu.startYear ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value.trim() ? Number(e.target.value) : null;
+                          const next = [...form.education];
+                          next[idx] = {
+                            ...edu,
+                            startYear: val !== null && !Number.isNaN(val) ? val : null,
+                          };
+                          setForm({ ...form, education: next });
+                        }}
+                      />
+                      <Input
+                        label="Graduation year"
+                        type="number"
+                        min={1970}
+                        max={2035}
+                        placeholder="2027"
+                        value={edu.graduationYear ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value.trim() ? Number(e.target.value) : null;
+                          const parsed = val !== null && !Number.isNaN(val) ? val : null;
+                          const next = [...form.education];
+                          next[idx] = { ...edu, graduationYear: parsed };
+                          setForm({
+                            ...form,
+                            education: next,
+                            ...(idx === 0
+                              ? { graduationYear: parsed !== null ? String(parsed) : '' }
+                              : {}),
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -624,6 +850,11 @@ export function ProfilePage() {
                 placeholder="Final-year CS Student / Full-Stack Intern"
                 value={form.currentRole}
                 onChange={(e) => setForm({ ...form, currentRole: e.target.value })}
+                hint={
+                  reviewSet.has('currentRole')
+                    ? 'Needs Review: add current role or student status if applicable'
+                    : undefined
+                }
               />
               <Input
                 label="Years of experience"
@@ -634,15 +865,27 @@ export function ProfilePage() {
                 placeholder="1.5"
                 value={form.yearsOfExperience}
                 onChange={(e) => setForm({ ...form, yearsOfExperience: e.target.value })}
+                hint={
+                  reviewSet.has('yearsOfExperience')
+                    ? 'Needs Review: enter total experience years if applicable'
+                    : undefined
+                }
               />
             </div>
 
-            <Textarea
-              label="Professional summary"
-              placeholder="Summarize what you have built, your strengths, and the type of startup problems you want to work on."
-              value={form.summary}
-              onChange={(e) => setForm({ ...form, summary: e.target.value })}
-            />
+            <div>
+              <Textarea
+                label="Professional summary"
+                placeholder="Summarize what you have built, your strengths, and the type of startup problems you want to work on."
+                value={form.summary}
+                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+              />
+              {reviewSet.has('summary') && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Needs Review: no summary section detected in resume — add a 2-sentence overview.
+                </p>
+              )}
+            </div>
 
             {/* Past Companies list */}
             <div className="space-y-3">
@@ -728,6 +971,18 @@ export function ProfilePage() {
                         >
                           <Trash2 className="h-4 w-4 text-muted-foreground" />
                         </Button>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <Textarea
+                          label="Highlights / impact"
+                          placeholder="Key engineering contributions, metrics, or systems shipped"
+                          value={item.highlights}
+                          onChange={(e) => {
+                            const next = [...form.pastCompanies];
+                            next[idx] = { ...item, highlights: e.target.value };
+                            setForm({ ...form, pastCompanies: next });
+                          }}
+                        />
                       </div>
                     </div>
                   ))}
@@ -828,6 +1083,42 @@ export function ProfilePage() {
                         onChange={(e) => {
                           const next = [...form.projects];
                           next[idx] = { ...proj, description: e.target.value };
+                          setForm({ ...form, projects: next });
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Input
+                        label="Tech stack (comma-separated)"
+                        placeholder="Node.js, Express.js, PostgreSQL, React"
+                        value={proj.techStack.join(', ')}
+                        onChange={(e) => {
+                          const next = [...form.projects];
+                          next[idx] = {
+                            ...proj,
+                            techStack: e.target.value
+                              .split(',')
+                              .map((t) => t.trim())
+                              .filter(Boolean),
+                          };
+                          setForm({ ...form, projects: next });
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Textarea
+                        label="Highlights / bullets (one per line)"
+                        placeholder="Architecture decisions, API reliability, metrics..."
+                        value={(proj.highlights ?? []).join('\n')}
+                        onChange={(e) => {
+                          const next = [...form.projects];
+                          next[idx] = {
+                            ...proj,
+                            highlights: e.target.value
+                              .split(/\r?\n/)
+                              .map((line) => line.trim())
+                              .filter(Boolean),
+                          };
                           setForm({ ...form, projects: next });
                         }}
                       />
