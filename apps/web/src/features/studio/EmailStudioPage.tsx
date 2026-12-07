@@ -67,6 +67,9 @@ export function EmailStudioPage() {
   const [previewMode, setPreviewMode] = React.useState(false);
   const [saveState, setSaveState] = React.useState<'idle' | 'dirty' | 'saving' | 'saved'>('idle');
   const [confirmRegenOpen, setConfirmRegenOpen] = React.useState(false);
+  const [isSendingTest, setIsSendingTest] = React.useState(false);
+  const [sendError, setSendError] = React.useState<string | null>(null);
+  const sendingTestRef = React.useRef(false);
   const [lastTestReceipt, setLastTestReceipt] = React.useState<{
     summary: string;
     transportMode: string;
@@ -102,6 +105,8 @@ export function EmailStudioPage() {
 
   // Hydrate editor whenever active draft switches
   React.useEffect(() => {
+    setSendError(null);
+    setLastTestReceipt(null);
     if (activeDraft) {
       setSubject(activeDraft.subject);
       setBody(activeDraft.body);
@@ -241,8 +246,19 @@ export function EmailStudioPage() {
       }>(`/emails/${draftId}/test-send`, {
         method: 'POST',
         body: JSON.stringify({}),
+        timeoutMs: 45000,
       }),
-    onSuccess: (res) => {
+  });
+
+  async function handleTestSend() {
+    if (!activeDraft || sendingTestRef.current) return;
+    sendingTestRef.current = true;
+    setIsSendingTest(true);
+    setSendError(null);
+    setLastTestReceipt(null);
+
+    try {
+      const res = await testSendMutation.mutateAsync(activeDraft.id);
       setLastTestReceipt({
         summary: res.testSend.summary,
         transportMode: res.testSend.transportMode,
@@ -252,19 +268,26 @@ export function EmailStudioPage() {
       toast({
         title: res.testSend.delivered
           ? `Test email delivered to ${res.testSend.recipientEmail}`
-          : 'Safe self-test preview recorded',
+          : 'Safe self-test preview recorded (not sent via SMTP)',
         description: res.testSend.summary,
-        variant: 'success',
+        variant: res.testSend.delivered ? 'success' : 'default',
       });
-    },
-    onError: (err) => {
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to connect to the SMTP server. Check your SMTP configuration.';
+      setSendError(msg);
       toast({
-        title: 'Test send blocked or failed',
-        description: err instanceof ApiError ? err.message : 'Unable to test send.',
+        title: 'Test send failed',
+        description: msg,
         variant: 'error',
       });
-    },
-  });
+    } finally {
+      sendingTestRef.current = false;
+      setIsSendingTest(false);
+    }
+  }
 
   // Gentle debounced autosave (1.5s after user stops typing, only when valid length)
   React.useEffect(() => {
@@ -815,12 +838,31 @@ export function EmailStudioPage() {
                       </div>
                     )}
 
+                    {sendError && (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-md border border-destructive/35 bg-destructive/5 p-3 text-xs text-destructive"
+                      >
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div>
+                          <p className="font-semibold">Unable to send test email</p>
+                          <p className="mt-0.5">{sendError}</p>
+                        </div>
+                      </div>
+                    )}
+
                     {lastTestReceipt && (
-                      <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950">
+                      <div
+                        className={
+                          lastTestReceipt.transportMode === 'SMTP'
+                            ? 'rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950'
+                            : 'rounded-md border border-primary/25 bg-accent/40 p-3 text-xs text-foreground'
+                        }
+                      >
                         <p className="font-semibold">
                           {lastTestReceipt.transportMode === 'SMTP'
                             ? 'SMTP Test Email Delivered'
-                            : 'Local Self-Test Preview Recorded'}
+                            : 'Local Self-Test Preview Recorded (No External Email Sent)'}
                         </p>
                         <p className="mt-0.5">{lastTestReceipt.summary}</p>
                       </div>
@@ -862,11 +904,14 @@ export function EmailStudioPage() {
                         <Button
                           type="button"
                           size="sm"
-                          loading={testSendMutation.isPending}
-                          onClick={() => testSendMutation.mutate(activeDraft.id)}
+                          loading={isSendingTest || testSendMutation.isPending}
+                          disabled={isSendingTest || testSendMutation.isPending}
+                          onClick={() => void handleTestSend()}
                         >
                           <Send className="h-3.5 w-3.5" />
-                          Send Test Email to Myself
+                          {isSendingTest || testSendMutation.isPending
+                            ? 'Sending Test Email...'
+                            : 'Send Test Email to Myself'}
                         </Button>
                       </div>
                     </div>

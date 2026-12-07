@@ -22,8 +22,179 @@ export interface SafeSendResult {
   summary: string;
 }
 
-export function isSmtpConfigured(): boolean {
-  return Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+export interface SmtpRuntimeConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  fromName: string;
+  fromEmail: string;
+  connectionTimeoutMs: number;
+  greetingTimeoutMs: number;
+  socketTimeoutMs: number;
+}
+
+export interface SmtpTransportLike {
+  sendMail(mailOptions: {
+    from: string;
+    to: string;
+    subject: string;
+    text: string;
+  }): Promise<{ messageId?: string }>;
+  close?: () => void;
+}
+
+export interface SendSafeTestEmailOptions {
+  smtpConfig?: SmtpRuntimeConfig;
+  createTransport?: (config: SmtpRuntimeConfig) => SmtpTransportLike;
+}
+
+interface NodemailerErrorShape {
+  code?: string;
+  command?: string;
+  responseCode?: number;
+  message?: string;
+}
+
+function getRuntimeSmtpConfig(override?: SmtpRuntimeConfig): SmtpRuntimeConfig {
+  if (override) return override;
+  return {
+    host: env.SMTP_HOST.trim(),
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE,
+    user: env.SMTP_USER.trim(),
+    pass: env.SMTP_PASS,
+    fromName: env.SMTP_FROM_NAME,
+    fromEmail: env.SMTP_FROM_EMAIL.trim(),
+    connectionTimeoutMs: env.SMTP_CONNECTION_TIMEOUT_MS,
+    greetingTimeoutMs: env.SMTP_GREETING_TIMEOUT_MS,
+    socketTimeoutMs: env.SMTP_SOCKET_TIMEOUT_MS,
+  };
+}
+
+export function isSmtpConfigured(config?: SmtpRuntimeConfig): boolean {
+  const c = getRuntimeSmtpConfig(config);
+  return Boolean(c.host && c.user && c.pass);
+}
+
+export function hasPartialSmtpConfig(config?: SmtpRuntimeConfig): boolean {
+  const c = getRuntimeSmtpConfig(config);
+  const parts = [Boolean(c.host), Boolean(c.user), Boolean(c.pass)];
+  return parts.some(Boolean) && !parts.every(Boolean);
+}
+
+/**
+ * Maps low-level Nodemailer / socket / TLS / auth errors into deterministic HTTP AppErrors
+ * without exposing secrets or raw credentials.
+ */
+export function classifySmtpError(err: unknown, config: SmtpRuntimeConfig): AppError {
+  const shape = (err && typeof err === 'object' ? err : {}) as NodemailerErrorShape;
+  const code = (shape.code || '').toUpperCase();
+  const command = (shape.command || '').toUpperCase();
+  const responseCode = typeof shape.responseCode === 'number' ? shape.responseCode : undefined;
+  const rawMessage = err instanceof Error ? err.message : String(err ?? 'Unknown SMTP error');
+  const msgLower = rawMessage.toLowerCase();
+
+  logger.error('SMTP test-send failed', {
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    code: code || undefined,
+    command: command || undefined,
+    responseCode,
+    message: rawMessage.slice(0, 300),
+  });
+
+  if (
+    code === 'ETIMEDOUT' ||
+    code === 'ESOCKETTIMEDOUT' ||
+    msgLower.includes('connection timeout') ||
+    msgLower.includes('greeting never received') ||
+    msgLower.includes('timed out')
+  ) {
+    return new AppError(
+      'Unable to connect to the SMTP server. Check your SMTP configuration.',
+      504,
+      'SMTP_CONNECTION_TIMEOUT',
+    );
+  }
+
+  if (
+    code === 'EAUTH' ||
+    code === 'NOAUTH' ||
+    command === 'AUTH' ||
+    responseCode === 535 ||
+    responseCode === 534 ||
+    msgLower.includes('invalid login') ||
+    msgLower.includes('username and password not accepted') ||
+    msgLower.includes('authentication failed')
+  ) {
+    return new AppError(
+      'SMTP authentication failed. Check SMTP_USER and SMTP_PASS (or provider App Password).',
+      502,
+      'SMTP_AUTH_FAILED',
+    );
+  }
+
+  if (
+    code === 'ETLS' ||
+    code.startsWith('ERR_TLS') ||
+    code.startsWith('CERT_') ||
+    code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+    code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+    code === 'EPROTO' ||
+    command === 'STARTTLS' ||
+    msgLower.includes('wrong version number') ||
+    msgLower.includes('tls') ||
+    msgLower.includes('certificate')
+  ) {
+    return new AppError(
+      'SMTP TLS/SSL negotiation failed. Verify SMTP_PORT and SMTP_SECURE match your provider.',
+      502,
+      'SMTP_TLS_ERROR',
+    );
+  }
+
+  if (
+    code === 'ECONNREFUSED' ||
+    code === 'ENOTFOUND' ||
+    code === 'EDNS' ||
+    code === 'EAI_AGAIN' ||
+    code === 'EHOSTUNREACH' ||
+    code === 'ENETUNREACH' ||
+    code === 'ECONNRESET' ||
+    code === 'ESOCKET' ||
+    code === 'ECONNECTION' ||
+    code === 'EPROTOCOL' ||
+    command === 'CONN'
+  ) {
+    return new AppError(
+      'Unable to connect to the SMTP server. Check your SMTP configuration.',
+      502,
+      'SMTP_CONNECTION_FAILED',
+    );
+  }
+
+  if (
+    code === 'EENVELOPE' ||
+    code === 'EMESSAGE' ||
+    code === 'EADDRESS' ||
+    code === 'ESTREAM' ||
+    (responseCode !== undefined && responseCode >= 500)
+  ) {
+    return new AppError(
+      'The SMTP server rejected the message. Check SMTP_FROM_EMAIL and recipient settings.',
+      502,
+      'SMTP_DELIVERY_REJECTED',
+    );
+  }
+
+  return new AppError(
+    'Unable to send test email via SMTP. Check your SMTP configuration.',
+    502,
+    'SMTP_SEND_FAILED',
+  );
 }
 
 /**
@@ -73,7 +244,49 @@ export function enforceSelfOnlyRecipient(params: {
   return selfEmail;
 }
 
-export async function sendSafeTestEmail(params: SafeSendParams): Promise<SafeSendResult> {
+function defaultCreateTransport(config: SmtpRuntimeConfig): SmtpTransportLike {
+  return nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    connectionTimeout: config.connectionTimeoutMs,
+    greetingTimeout: config.greetingTimeoutMs,
+    socketTimeout: config.socketTimeoutMs,
+    dnsTimeout: Math.min(config.connectionTimeoutMs, 8000),
+    auth: {
+      user: config.user,
+      pass: config.pass,
+    },
+  });
+}
+
+async function sendWithHardTimeout(
+  transporter: SmtpTransportLike,
+  mailOptions: { from: string; to: string; subject: string; text: string },
+  deadlineMs: number,
+): Promise<{ messageId?: string }> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      transporter.sendMail(mailOptions),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          const timeoutErr = new Error('Connection timeout') as Error & NodemailerErrorShape;
+          timeoutErr.code = 'ETIMEDOUT';
+          timeoutErr.command = 'CONN';
+          reject(timeoutErr);
+        }, deadlineMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export async function sendSafeTestEmail(
+  params: SafeSendParams,
+  options: SendSafeTestEmailOptions = {},
+): Promise<SafeSendResult> {
   const recipientEmail = enforceSelfOnlyRecipient({
     authenticatedUserTestEmail: params.authenticatedUserTestEmail,
     requestedRecipient: params.requestedRecipient,
@@ -90,38 +303,75 @@ export async function sendSafeTestEmail(params: SafeSendParams): Promise<SafeSen
     params.body,
   ].join('\n');
 
-  if (isSmtpConfigured()) {
-    const transporter = nodemailer.createTransport({
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_SECURE,
-      auth: {
-        user: env.SMTP_USER,
-        pass: env.SMTP_PASS,
-      },
-    });
+  const smtpConfig = getRuntimeSmtpConfig(options.smtpConfig);
 
-    const fromAddress = env.SMTP_FROM_EMAIL || env.SMTP_USER;
-    const info = await transporter.sendMail({
-      from: `"${env.SMTP_FROM_NAME}" <${fromAddress}>`,
-      to: recipientEmail,
-      subject: wrappedSubject,
-      text: wrappedText,
+  if (hasPartialSmtpConfig(smtpConfig)) {
+    logger.warn('Incomplete SMTP configuration detected on test-send', {
+      hostSet: Boolean(smtpConfig.host),
+      userSet: Boolean(smtpConfig.user),
+      passSet: Boolean(smtpConfig.pass),
+      port: smtpConfig.port,
+      secure: smtpConfig.secure,
     });
+    throw new AppError(
+      'SMTP configuration is incomplete. Set SMTP_HOST, SMTP_USER, and SMTP_PASS, or clear all SMTP values to use local preview mode.',
+      503,
+      'SMTP_CONFIG_INCOMPLETE',
+    );
+  }
 
-    logger.info('Real SMTP self-test email delivered', {
-      recipientEmail,
-      messageId: info.messageId,
-    });
+  if (isSmtpConfigured(smtpConfig)) {
+    if (smtpConfig.port === 465 && !smtpConfig.secure) {
+      logger.warn('SMTP_PORT is 465 while SMTP_SECURE is false; implicit TLS typically requires SMTP_SECURE=true', {
+        host: smtpConfig.host,
+        port: smtpConfig.port,
+      });
+    }
 
-    return {
-      recipientEmail,
-      transportMode: 'SMTP',
-      delivered: true,
-      previewed: false,
-      messageId: info.messageId,
-      summary: `Delivered via SMTP to your test address (${recipientEmail}).`,
-    };
+    const transporter = (options.createTransport ?? defaultCreateTransport)(smtpConfig);
+    const fromAddress = smtpConfig.fromEmail || smtpConfig.user;
+    // Exceeds Nodemailer's internal connection/greeting/socket timers so Nodemailer destroys
+    // its underlying TCP socket first; acts strictly as a last-resort deadlock ceiling.
+    const hardDeadlineMs =
+      smtpConfig.connectionTimeoutMs + smtpConfig.greetingTimeoutMs + smtpConfig.socketTimeoutMs + 2000;
+
+    try {
+      const info = await sendWithHardTimeout(
+        transporter,
+        {
+          from: `"${smtpConfig.fromName}" <${fromAddress}>`,
+          to: recipientEmail,
+          subject: wrappedSubject,
+          text: wrappedText,
+        },
+        hardDeadlineMs,
+      );
+
+      const messageId = info.messageId || `smtp-${Date.now()}`;
+      logger.info('Real SMTP self-test email delivered', {
+        recipientEmail,
+        host: smtpConfig.host,
+        port: smtpConfig.port,
+        messageId,
+      });
+
+      return {
+        recipientEmail,
+        transportMode: 'SMTP',
+        delivered: true,
+        previewed: false,
+        messageId,
+        summary: `Delivered via SMTP to your test address (${recipientEmail}).`,
+      };
+    } catch (err) {
+      throw classifySmtpError(err, smtpConfig);
+    } finally {
+      try {
+        transporter.close?.();
+      } catch {
+        // Ignore transport cleanup errors
+      }
+    }
   }
 
   const previewId = `local-preview-${Date.now()}`;
@@ -139,4 +389,3 @@ export async function sendSafeTestEmail(params: SafeSendParams): Promise<SafeSen
     summary: `Recorded as a local self-test preview for ${recipientEmail} (SMTP not configured — no external email sent).`,
   };
 }
-

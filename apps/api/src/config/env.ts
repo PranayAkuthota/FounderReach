@@ -24,11 +24,14 @@ const EnvSchema = z.object({
   SMTP_SECURE: z
     .string()
     .optional()
-    .transform((v) => v === 'true'),
+    .transform((v) => v?.trim().toLowerCase() === 'true'),
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM_NAME: z.string().default('FounderReach Test Send'),
   SMTP_FROM_EMAIL: z.string().optional().default(''),
+  SMTP_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(8000),
+  SMTP_GREETING_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(8000),
+  SMTP_SOCKET_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(12000),
   OLLAMA_BASE_URL: z.string().optional().default('http://localhost:11434'),
   OLLAMA_MODEL: z.string().optional().default('llama3.2:3b'),
 });
