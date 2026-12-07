@@ -92,7 +92,11 @@ export async function getDashboardSummary(userId: string): Promise<DashboardSumm
     }),
   ]);
 
-  const smtpDeliveredCount = testSentActivities.filter((a) => a.transportMode === 'SMTP').length;
+  const resendAcceptedCount = testSentActivities.filter(
+    (a) => a.transportMode === 'RESEND',
+  ).length;
+  const smtpSentCount = testSentActivities.filter((a) => a.transportMode === 'SMTP').length;
+  const smtpDeliveredCount = resendAcceptedCount + smtpSentCount;
   const localPreviewCount = testSentActivities.filter(
     (a) => a.transportMode === 'LOCAL_PREVIEW',
   ).length;
@@ -123,6 +127,8 @@ export async function getDashboardSummary(userId: string): Promise<DashboardSumm
       draftsCount,
       selfTestEmailsCount: testSentActivities.length,
       smtpDeliveredCount,
+      resendAcceptedCount,
+      smtpSentCount,
       localPreviewCount,
       profileCompleteness: profile?.completenessScore ?? 0,
     },

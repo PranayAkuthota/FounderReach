@@ -8,8 +8,28 @@ FounderReach uses a two-service architecture with zero paid API keys:
 
 ## 1. Security Checklist Before Pushing to GitHub
 - Confirm `.env` and `apps/api/.env` are ignored by `.gitignore` (`git status` must never show `.env`).
-- Never set real SMTP passwords or `JWT_SECRET` in `render.yaml` or committed files.
+- Never set real API keys (`RESEND_API_KEY`), SMTP passwords, or `JWT_SECRET` in `render.yaml` or committed files.
 - Keep `SAFE_TEST_SEND_ONLY=true` in all environments.
+
+---
+
+## 2. Production Email Delivery (Resend API over HTTPS)
+Render Free web services block outbound SMTP ports (`25`, `465`, `587`), causing Nodemailer SMTP connections to fail with `ETIMEDOUT`. FounderReach uses the official **Resend Node.js SDK** (`resend`) over HTTPS (`443`) as its primary production provider:
+
+### Resend Domain Verification & Sender Setup
+1. Sign in to [Resend](https://resend.com) and create an API key (**Sending access**).
+2. **Sender address (`RESEND_FROM_EMAIL`):**
+   - **Recommended (for any user's `testEmail`):** Verify a custom domain under **Resend → Domains** (add DNS `SPF`/`DKIM` records) and use an address on that domain, such as `founderreach@yourdomain.com`.
+   - **Sandbox testing:** If you have not verified a custom domain yet, Resend provides `onboarding@resend.dev`, which only delivers to the email address registered on your Resend account.
+   - **Important:** Do **not** set a free `@gmail.com` / `@outlook.com` address as `RESEND_FROM_EMAIL` — Resend cannot verify third-party consumer webmail domains. Your personal Gmail address should only be used as your account's authenticated `testEmail` recipient.
+3. Add these environment variables in **Render Dashboard → `founderreach-api` → Environment**:
+   - `RESEND_API_KEY=re_...` *(secret)*
+   - `RESEND_FROM_EMAIL=outreach@yourdomain.com` *(verified Resend sender)*
+   - `RESEND_FROM_NAME=FounderReach Test Send`
+   - `RESEND_TIMEOUT_MS=12000` *(optional; defaults to 12000 ms)*
+   - `SAFE_TEST_SEND_ONLY=true` *(mandatory)*
+4. Remove or leave blank any legacy `SMTP_*` keys unless intentionally using SMTP on a paid host. When neither Resend nor SMTP is configured, FounderReach records explicit `LOCAL_PREVIEW` receipts (`No External Email Sent`).
+5. **Delivery Semantics:** When **Send Test Email to Myself** succeeds with Resend, Resend has accepted the email via API (`deliveryStatus: ACCEPTED_BY_PROVIDER`) and saved the Resend message ID in `EmailActivity`; final inbox placement still depends on domain DNS reputation and recipient mail server policies.
 
 ---
 

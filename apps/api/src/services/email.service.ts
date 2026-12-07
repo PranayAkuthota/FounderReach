@@ -18,6 +18,8 @@ import { logger } from '../config/logger.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { countWords, generatePersonalizedEmail, type PersonalizationContext } from './emailGenerator.service.js';
 import { sendSafeTestEmail } from './mailer.service.js';
+
+const inFlightTestSends = new Set<string>();
 import {
   extractFounderStartupFeatures,
   extractProfileFeatures,
@@ -582,103 +584,147 @@ export async function testSendEmailDraft(
   draftId: string,
   input: TestSendEmailInput,
 ) {
-  const [user, draft] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, testEmail: true },
-    }),
-    prisma.emailDraft.findFirst({
-      where: { id: draftId, userId },
-      include: {
-        founder: {
-          include: {
-            startup: { select: { name: true } },
-            contacts: { select: { email: true } },
+  const lockKey = `${userId}:${draftId}`;
+  if (inFlightTestSends.has(lockKey)) {
+    throw new AppError(
+      'A test-send request for this draft is already in progress. Please wait for it to finish.',
+      409,
+      'TEST_SEND_IN_PROGRESS',
+    );
+  }
+  inFlightTestSends.add(lockKey);
+
+  try {
+    const [user, draft] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, email: true, testEmail: true },
+      }),
+      prisma.emailDraft.findFirst({
+        where: { id: draftId, userId },
+        include: {
+          founder: {
+            include: {
+              startup: { select: { name: true } },
+              contacts: { select: { email: true } },
+            },
           },
         },
-      },
-    }),
-  ]);
+      }),
+    ]);
 
-  if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
-  if (!draft) throw new AppError('Email draft not found', 404, 'DRAFT_NOT_FOUND');
+    if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
+    if (!draft) throw new AppError('Email draft not found', 404, 'DRAFT_NOT_FOUND');
 
-  const founderEmails = draft.founder.contacts
-    .map((c) => c.email)
-    .filter((e): e is string => Boolean(e));
+    const founderEmails = draft.founder.contacts
+      .map((c) => c.email)
+      .filter((e): e is string => Boolean(e));
 
-  const sendResult = await sendSafeTestEmail({
-    authenticatedUserTestEmail: user.testEmail || user.email,
-    requestedRecipient: input.recipientEmail,
-    founderKnownEmails: founderEmails,
-    founderName: draft.founder.fullName,
-    startupName: draft.founder.startup.name,
-    subject: draft.subject,
-    body: draft.body,
-  });
+    const idempotencyKey =
+      input.idempotencyKey ??
+      `test-send-${draft.id}-${draft.updatedAt.getTime()}-${Math.floor(Date.now() / 60000)}`;
 
-  const now = new Date();
-
-  const updatedDraft = await prisma.$transaction(async (tx) => {
-    await tx.emailDraft.update({
-      where: { id: draft.id },
-      data: { lastTestSentAt: now },
-    });
-
-    // Ensure default campaign & OutreachStatus record reflect test-send stage cleanly
-    let campaign = await tx.outreachCampaign.findFirst({
-      where: { userId, isDefault: true },
-    });
-    if (!campaign) {
-      campaign = await tx.outreachCampaign.create({
-        data: { userId, name: 'Primary Founder Outreach', isDefault: true },
+    // Prevent reusing an already-consumed client idempotencyKey to trigger duplicate deliveries
+    if (input.idempotencyKey) {
+      const existingWithKey = await prisma.emailActivity.findFirst({
+        where: {
+          userId,
+          type: 'TEST_SENT',
+          metadata: {
+            path: ['idempotencyKey'],
+            equals: input.idempotencyKey,
+          },
+        },
+        select: { id: true },
       });
+      if (existingWithKey) {
+        throw new AppError(
+          'This test-send idempotency key has already been processed. Please trigger a new test send.',
+          409,
+          'DUPLICATE_IDEMPOTENCY_KEY',
+        );
+      }
     }
 
-    const outreach = await tx.outreachStatus.upsert({
-      where: { userId_founderId: { userId, founderId: draft.founderId } },
-      update: {
-        stage: 'TEST_SENT',
-        lastActionAt: now,
-        targetEmailPreview: founderEmails[0] ?? null,
-      },
-      create: {
-        userId,
-        campaignId: campaign.id,
-        founderId: draft.founderId,
-        stage: 'TEST_SENT',
-        targetEmailPreview: founderEmails[0] ?? null,
-        lastActionAt: now,
-      },
+    const sendResult = await sendSafeTestEmail({
+      authenticatedUserTestEmail: user.testEmail || user.email,
+      requestedRecipient: input.recipientEmail,
+      founderKnownEmails: founderEmails,
+      founderName: draft.founder.fullName,
+      startupName: draft.founder.startup.name,
+      subject: draft.subject,
+      body: draft.body,
+      idempotencyKey,
     });
 
-    await tx.emailActivity.create({
-      data: {
-        userId,
-        draftId: draft.id,
-        outreachStatusId: outreach.id,
-        founderId: draft.founderId,
-        type: 'TEST_SENT',
-        recipientEmail: sendResult.recipientEmail,
-        transportMode: sendResult.transportMode,
-        metadata: {
-          delivered: sendResult.delivered,
-          previewed: sendResult.previewed,
-          messageId: sendResult.messageId,
-          subject: draft.subject,
-          summary: sendResult.summary,
+    const now = new Date();
+
+    const updatedDraft = await prisma.$transaction(async (tx) => {
+      await tx.emailDraft.update({
+        where: { id: draft.id },
+        data: { lastTestSentAt: now },
+      });
+
+      // Ensure default campaign & OutreachStatus record reflect test-send stage cleanly
+      let campaign = await tx.outreachCampaign.findFirst({
+        where: { userId, isDefault: true },
+      });
+      if (!campaign) {
+        campaign = await tx.outreachCampaign.create({
+          data: { userId, name: 'Primary Founder Outreach', isDefault: true },
+        });
+      }
+
+      const outreach = await tx.outreachStatus.upsert({
+        where: { userId_founderId: { userId, founderId: draft.founderId } },
+        update: {
+          stage: 'TEST_SENT',
+          lastActionAt: now,
+          targetEmailPreview: founderEmails[0] ?? null,
         },
-      },
+        create: {
+          userId,
+          campaignId: campaign.id,
+          founderId: draft.founderId,
+          stage: 'TEST_SENT',
+          targetEmailPreview: founderEmails[0] ?? null,
+          lastActionAt: now,
+        },
+      });
+
+      await tx.emailActivity.create({
+        data: {
+          userId,
+          draftId: draft.id,
+          outreachStatusId: outreach.id,
+          founderId: draft.founderId,
+          type: 'TEST_SENT',
+          recipientEmail: sendResult.recipientEmail,
+          transportMode: sendResult.transportMode,
+          metadata: {
+            delivered: sendResult.delivered,
+            previewed: sendResult.previewed,
+            deliveryStatus: sendResult.deliveryStatus,
+            messageId: sendResult.messageId,
+            providerMessageId: sendResult.messageId,
+            idempotencyKey,
+            subject: draft.subject,
+            summary: sendResult.summary,
+          },
+        },
+      });
+
+      return tx.emailDraft.findUniqueOrThrow({
+        where: { id: draft.id },
+        include: DRAFT_INCLUDE,
+      });
     });
 
-    return tx.emailDraft.findUniqueOrThrow({
-      where: { id: draft.id },
-      include: DRAFT_INCLUDE,
-    });
-  });
-
-  return {
-    draft: mapDraftToDTO(updatedDraft),
-    testSend: sendResult,
-  };
+    return {
+      draft: mapDraftToDTO(updatedDraft),
+      testSend: sendResult,
+    };
+  } finally {
+    inFlightTestSends.delete(lockKey);
+  }
 }

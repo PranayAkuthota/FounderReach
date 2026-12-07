@@ -2,6 +2,13 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { AppError } from '../middleware/errorHandler.js';
+import {
+  hasPartialResendConfig,
+  isResendConfigured,
+  sendViaResend,
+  type ResendClientLike,
+  type ResendRuntimeConfig,
+} from './resend.service.js';
 
 export interface SafeSendParams {
   authenticatedUserTestEmail: string;
@@ -11,11 +18,13 @@ export interface SafeSendParams {
   startupName: string;
   subject: string;
   body: string;
+  idempotencyKey?: string;
 }
 
 export interface SafeSendResult {
   recipientEmail: string;
-  transportMode: 'SMTP' | 'LOCAL_PREVIEW';
+  transportMode: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
+  deliveryStatus: 'ACCEPTED_BY_PROVIDER' | 'LOCAL_PREVIEW';
   delivered: boolean;
   previewed: boolean;
   messageId: string;
@@ -46,6 +55,8 @@ export interface SmtpTransportLike {
 }
 
 export interface SendSafeTestEmailOptions {
+  resendConfig?: ResendRuntimeConfig;
+  createResendClient?: (apiKey: string) => ResendClientLike;
   smtpConfig?: SmtpRuntimeConfig;
   createTransport?: (config: SmtpRuntimeConfig) => SmtpTransportLike;
 }
@@ -82,6 +93,19 @@ export function hasPartialSmtpConfig(config?: SmtpRuntimeConfig): boolean {
   const c = getRuntimeSmtpConfig(config);
   const parts = [Boolean(c.host), Boolean(c.user), Boolean(c.pass)];
   return parts.some(Boolean) && !parts.every(Boolean);
+}
+
+export function getActiveEmailProvider(options?: {
+  resendConfig?: ResendRuntimeConfig;
+  smtpConfig?: SmtpRuntimeConfig;
+}): 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW' {
+  if (isResendConfigured(options?.resendConfig)) {
+    return 'RESEND';
+  }
+  if (isSmtpConfigured(options?.smtpConfig)) {
+    return 'SMTP';
+  }
+  return 'LOCAL_PREVIEW';
 }
 
 /**
@@ -303,6 +327,41 @@ export async function sendSafeTestEmail(
     params.body,
   ].join('\n');
 
+  // 1. Primary Production Provider: Resend API (HTTPS / Port 443)
+  if (hasPartialResendConfig(options.resendConfig)) {
+    throw new AppError(
+      'Resend configuration is incomplete. Set both RESEND_API_KEY and RESEND_FROM_EMAIL (or clear both to fall back to optional SMTP / local preview).',
+      503,
+      'RESEND_CONFIG_INCOMPLETE',
+    );
+  }
+
+  if (isResendConfigured(options.resendConfig)) {
+    const resendRes = await sendViaResend(
+      {
+        to: recipientEmail,
+        subject: wrappedSubject,
+        text: wrappedText,
+        idempotencyKey: params.idempotencyKey,
+      },
+      {
+        resendConfig: options.resendConfig,
+        createClient: options.createResendClient,
+      },
+    );
+
+    return {
+      recipientEmail,
+      transportMode: 'RESEND',
+      deliveryStatus: resendRes.deliveryStatus,
+      delivered: true,
+      previewed: false,
+      messageId: resendRes.messageId,
+      summary: `Accepted by Resend (ID: ${resendRes.messageId}) for delivery to your test address (${recipientEmail}). Provider acceptance does not confirm final inbox delivery.`,
+    };
+  }
+
+  // 2. Optional Fallback Transport: SMTP (only when Resend is unconfigured)
   const smtpConfig = getRuntimeSmtpConfig(options.smtpConfig);
 
   if (hasPartialSmtpConfig(smtpConfig)) {
@@ -348,7 +407,7 @@ export async function sendSafeTestEmail(
       );
 
       const messageId = info.messageId || `smtp-${Date.now()}`;
-      logger.info('Real SMTP self-test email delivered', {
+      logger.info('Real SMTP self-test email accepted by SMTP relay', {
         recipientEmail,
         host: smtpConfig.host,
         port: smtpConfig.port,
@@ -358,10 +417,11 @@ export async function sendSafeTestEmail(
       return {
         recipientEmail,
         transportMode: 'SMTP',
+        deliveryStatus: 'ACCEPTED_BY_PROVIDER',
         delivered: true,
         previewed: false,
         messageId,
-        summary: `Delivered via SMTP to your test address (${recipientEmail}).`,
+        summary: `Accepted via SMTP (ID: ${messageId}) for delivery to your test address (${recipientEmail}).`,
       };
     } catch (err) {
       throw classifySmtpError(err, smtpConfig);
@@ -374,8 +434,9 @@ export async function sendSafeTestEmail(
     }
   }
 
+  // 3. Zero-config Safe Local Preview (only when NO external provider is configured)
   const previewId = `local-preview-${Date.now()}`;
-  logger.info('Recorded local preview test-send (SMTP not configured)', {
+  logger.info('Recorded local preview test-send (no external email provider configured)', {
     recipientEmail,
     previewId,
   });
@@ -383,9 +444,10 @@ export async function sendSafeTestEmail(
   return {
     recipientEmail,
     transportMode: 'LOCAL_PREVIEW',
+    deliveryStatus: 'LOCAL_PREVIEW',
     delivered: false,
     previewed: true,
     messageId: previewId,
-    summary: `Recorded as a local self-test preview for ${recipientEmail} (SMTP not configured — no external email sent).`,
+    summary: `Recorded as a local self-test preview for ${recipientEmail} (no external email provider configured — no email sent).`,
   };
 }

@@ -152,7 +152,9 @@ export function DashboardPage() {
             <CardTitle className="text-2xl font-semibold">{totals.selfTestEmailsCount}</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            {totals.smtpDeliveredCount} SMTP • {totals.localPreviewCount} Local Preview
+            {(totals.resendAcceptedCount ?? 0) > 0
+              ? `${totals.resendAcceptedCount} Resend Accepted • ${totals.smtpSentCount ?? 0} SMTP • ${totals.localPreviewCount} Local Preview`
+              : `${totals.smtpSentCount ?? totals.smtpDeliveredCount} SMTP • ${totals.localPreviewCount} Local Preview`}
           </CardContent>
         </Card>
       </div>
@@ -379,8 +381,13 @@ export function DashboardPage() {
                     </span>
                     {act.transportMode !== 'NONE' && (
                       <span className="text-muted-foreground">
-                        • {act.transportMode === 'SMTP' ? 'SMTP to self' : 'Local preview'} (
-                        {act.recipientEmail})
+                        •{' '}
+                        {act.transportMode === 'RESEND'
+                          ? 'Resend accepted (self)'
+                          : act.transportMode === 'SMTP'
+                            ? 'SMTP accepted (self)'
+                            : 'Local preview'}{' '}
+                        ({act.recipientEmail})
                       </span>
                     )}
                   </div>

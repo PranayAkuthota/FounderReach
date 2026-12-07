@@ -114,11 +114,13 @@ async function mapOutreachRowsToDTOs(
     const draft = draftByFounder.get(row.founderId) ?? null;
     const latestTest = row.activities.find((a) => a.type === 'TEST_SENT');
     const transport: OutreachItemDTO['latestTestTransport'] =
-      latestTest?.transportMode === 'SMTP'
-        ? 'SMTP'
-        : latestTest?.transportMode === 'LOCAL_PREVIEW'
-          ? 'LOCAL_PREVIEW'
-          : 'NONE';
+      latestTest?.transportMode === 'RESEND'
+        ? 'RESEND'
+        : latestTest?.transportMode === 'SMTP'
+          ? 'SMTP'
+          : latestTest?.transportMode === 'LOCAL_PREVIEW'
+            ? 'LOCAL_PREVIEW'
+            : 'NONE';
 
     return {
       id: row.id,

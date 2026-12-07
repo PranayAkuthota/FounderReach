@@ -2,7 +2,8 @@ import type { SettingsDTO, UpdateSettingsInput } from '@founderreach/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { isSmtpConfigured } from './mailer.service.js';
+import { getActiveEmailProvider, isSmtpConfigured } from './mailer.service.js';
+import { getResendRuntimeConfig, isResendConfigured } from './resend.service.js';
 
 async function checkOllamaReachable(): Promise<boolean> {
   if (!env.OLLAMA_BASE_URL) return false;
@@ -62,6 +63,17 @@ export async function getSettings(userId: string): Promise<SettingsDTO> {
       hostSet: Boolean(env.SMTP_HOST),
       port: env.SMTP_PORT,
       fromName: env.SMTP_FROM_NAME,
+    },
+    emailTransport: {
+      activeProvider: getActiveEmailProvider(),
+      resendConfigured: isResendConfigured(),
+      smtpConfigured: isSmtpConfigured(),
+      fromName: isResendConfigured()
+        ? getResendRuntimeConfig().fromName
+        : env.SMTP_FROM_NAME,
+      senderConfigured: isResendConfigured()
+        ? Boolean(getResendRuntimeConfig().fromEmail)
+        : Boolean(env.SMTP_FROM_EMAIL || env.SMTP_USER),
     },
     ollama: {
       configured: Boolean(env.OLLAMA_BASE_URL),

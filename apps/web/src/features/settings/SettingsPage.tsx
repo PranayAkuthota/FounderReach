@@ -208,13 +208,34 @@ export function SettingsPage() {
           <CardContent className="space-y-3 text-xs">
             <div className="flex items-center justify-between rounded-md border border-border px-3 py-2.5">
               <div>
-                <p className="font-semibold text-foreground">SMTP Test Transport</p>
+                <p className="font-semibold text-foreground">
+                  {settings.emailTransport?.activeProvider === 'RESEND'
+                    ? 'Resend Email API (HTTPS)'
+                    : settings.emailTransport?.activeProvider === 'SMTP'
+                      ? 'SMTP Test Transport'
+                      : 'Email Test Transport'}
+                </p>
                 <p className="text-muted-foreground">
-                  Sender: {settings.smtp.fromName} • Port {settings.smtp.port}
+                  Sender: {settings.emailTransport?.fromName ?? settings.smtp.fromName}
+                  {settings.emailTransport?.activeProvider === 'SMTP'
+                    ? ` • Port ${settings.smtp.port}`
+                    : settings.emailTransport?.activeProvider === 'RESEND'
+                      ? ' • HTTPS API (Port 443)'
+                      : ' • No external provider set'}
                 </p>
               </div>
-              <Badge variant={settings.smtp.configured ? 'success' : 'warning'}>
-                {settings.smtp.configured ? 'Configured' : 'Local Preview Mode'}
+              <Badge
+                variant={
+                  settings.emailTransport?.activeProvider === 'RESEND' || settings.smtp.configured
+                    ? 'success'
+                    : 'warning'
+                }
+              >
+                {settings.emailTransport?.activeProvider === 'RESEND'
+                  ? 'Resend Configured'
+                  : settings.smtp.configured
+                    ? 'SMTP Configured'
+                    : 'Local Preview Mode'}
               </Badge>
             </div>
 

@@ -2,6 +2,8 @@ import { Router } from 'express';
 import type { HealthResponse } from '@founderreach/shared';
 import { prisma } from '../config/prisma.js';
 import { env } from '../config/env.js';
+import { getActiveEmailProvider, isSmtpConfigured } from '../services/mailer.service.js';
+import { isResendConfigured } from '../services/resend.service.js';
 
 export const healthRouter = Router();
 
@@ -27,7 +29,9 @@ healthRouter.get('/', async (_req, res) => {
     },
     capabilities: {
       safeTestSendOnly: env.SAFE_TEST_SEND_ONLY,
-      smtpConfigured: Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS),
+      smtpConfigured: isSmtpConfigured(),
+      resendConfigured: isResendConfigured(),
+      emailProvider: getActiveEmailProvider(),
       ollamaConfigured: Boolean(env.OLLAMA_BASE_URL),
     },
   };

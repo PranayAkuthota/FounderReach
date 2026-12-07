@@ -233,19 +233,21 @@ export function EmailStudioPage() {
   });
 
   const testSendMutation = useMutation({
-    mutationFn: (draftId: string) =>
+    mutationFn: ({ draftId, idempotencyKey }: { draftId: string; idempotencyKey: string }) =>
       apiRequest<{
         draft: EmailDraftDTO;
         testSend: {
           recipientEmail: string;
           transportMode: string;
+          deliveryStatus?: string;
           delivered: boolean;
           previewed: boolean;
+          messageId: string;
           summary: string;
         };
       }>(`/emails/${draftId}/test-send`, {
         method: 'POST',
-        body: JSON.stringify({}),
+        body: JSON.stringify({ idempotencyKey }),
         timeoutMs: 45000,
       }),
   });
@@ -257,8 +259,16 @@ export function EmailStudioPage() {
     setSendError(null);
     setLastTestReceipt(null);
 
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `test-send-${activeDraft.id}-${crypto.randomUUID()}`
+        : `test-send-${activeDraft.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
     try {
-      const res = await testSendMutation.mutateAsync(activeDraft.id);
+      const res = await testSendMutation.mutateAsync({
+        draftId: activeDraft.id,
+        idempotencyKey,
+      });
       setLastTestReceipt({
         summary: res.testSend.summary,
         transportMode: res.testSend.transportMode,
@@ -266,9 +276,12 @@ export function EmailStudioPage() {
       });
       void queryClient.invalidateQueries({ queryKey: ['email-drafts'] });
       toast({
-        title: res.testSend.delivered
-          ? `Test email delivered to ${res.testSend.recipientEmail}`
-          : 'Safe self-test preview recorded (not sent via SMTP)',
+        title:
+          res.testSend.transportMode === 'RESEND'
+            ? `Accepted by Resend for ${res.testSend.recipientEmail}`
+            : res.testSend.delivered
+              ? `Test email accepted via SMTP for ${res.testSend.recipientEmail}`
+              : 'Safe self-test preview recorded (no external email sent)',
         description: res.testSend.summary,
         variant: res.testSend.delivered ? 'success' : 'default',
       });
@@ -276,7 +289,7 @@ export function EmailStudioPage() {
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'Unable to connect to the SMTP server. Check your SMTP configuration.';
+          : 'Unable to send test email. Check your email provider configuration.';
       setSendError(msg);
       toast({
         title: 'Test send failed',
@@ -420,7 +433,7 @@ export function EmailStudioPage() {
                         <Badge
                           variant={
                             act.type === 'TEST_SENT'
-                              ? act.transportMode === 'SMTP'
+                              ? act.transportMode === 'RESEND' || act.transportMode === 'SMTP'
                                 ? 'success'
                                 : 'primary'
                               : 'neutral'
@@ -433,9 +446,11 @@ export function EmailStudioPage() {
                         </span>
                         {act.transportMode !== 'NONE' && (
                           <Badge variant="neutral">
-                            {act.transportMode === 'SMTP'
-                              ? 'SMTP Delivered to Self'
-                              : 'Local Preview (No External Email Sent)'}
+                            {act.transportMode === 'RESEND'
+                              ? 'Resend API Accepted (Self-Test)'
+                              : act.transportMode === 'SMTP'
+                                ? 'SMTP Accepted (Self-Test)'
+                                : 'Local Preview (No External Email Sent)'}
                           </Badge>
                         )}
                       </div>
@@ -854,15 +869,18 @@ export function EmailStudioPage() {
                     {lastTestReceipt && (
                       <div
                         className={
+                          lastTestReceipt.transportMode === 'RESEND' ||
                           lastTestReceipt.transportMode === 'SMTP'
                             ? 'rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950'
                             : 'rounded-md border border-primary/25 bg-accent/40 p-3 text-xs text-foreground'
                         }
                       >
                         <p className="font-semibold">
-                          {lastTestReceipt.transportMode === 'SMTP'
-                            ? 'SMTP Test Email Delivered'
-                            : 'Local Self-Test Preview Recorded (No External Email Sent)'}
+                          {lastTestReceipt.transportMode === 'RESEND'
+                            ? 'Accepted by Resend for Self-Test'
+                            : lastTestReceipt.transportMode === 'SMTP'
+                              ? 'Accepted via SMTP for Self-Test'
+                              : 'Local Self-Test Preview Recorded (No External Email Sent)'}
                         </p>
                         <p className="mt-0.5">{lastTestReceipt.summary}</p>
                       </div>

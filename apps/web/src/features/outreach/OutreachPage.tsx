@@ -57,6 +57,7 @@ function stageBadgeVariant(stage: OutreachStage): 'neutral' | 'primary' | 'succe
 
 function getHonestStageLabel(item: OutreachItemDTO): string {
   if (item.stage === 'TEST_SENT') {
+    if (item.latestTestTransport === 'RESEND') return 'Resend Accepted (Self Inbox)';
     if (item.latestTestTransport === 'SMTP') return 'Test Sent (Self Inbox)';
     if (item.latestTestTransport === 'LOCAL_PREVIEW') return 'Test Previewed (Local)';
     return 'Test Stage (No Email Sent)';

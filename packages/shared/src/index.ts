@@ -145,6 +145,8 @@ export interface HealthResponse {
   capabilities: {
     safeTestSendOnly: boolean;
     smtpConfigured: boolean;
+    resendConfigured?: boolean;
+    emailProvider?: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
     ollamaConfigured: boolean;
   };
 }
@@ -649,6 +651,7 @@ export type RegenerateEmailInput = z.infer<typeof RegenerateEmailSchema>;
 export const TestSendEmailSchema = z.object({
   // Optional client field checked strictly by backend: any value != user.testEmail is explicitly rejected with 403
   recipientEmail: z.string().trim().email().optional(),
+  idempotencyKey: z.string().trim().min(8).max(128).optional(),
 });
 export type TestSendEmailInput = z.infer<typeof TestSendEmailSchema>;
 
@@ -773,7 +776,7 @@ export interface OutreachItemDTO {
     lastTestSentAt: string | null;
     updatedAt: string;
   } | null;
-  latestTestTransport: 'SMTP' | 'LOCAL_PREVIEW' | 'NONE';
+  latestTestTransport: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW' | 'NONE';
   founder: {
     id: string;
     fullName: string;
@@ -807,6 +810,8 @@ export interface DashboardSummaryDTO {
     draftsCount: number;
     selfTestEmailsCount: number;
     smtpDeliveredCount: number;
+    resendAcceptedCount?: number;
+    smtpSentCount?: number;
     localPreviewCount: number;
     profileCompleteness: number;
   };
@@ -869,6 +874,13 @@ export interface SettingsDTO {
     hostSet: boolean;
     port: number;
     fromName: string;
+  };
+  emailTransport?: {
+    activeProvider: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
+    resendConfigured: boolean;
+    smtpConfigured: boolean;
+    fromName: string;
+    senderConfigured: boolean;
   };
   ollama: {
     configured: boolean;

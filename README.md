@@ -169,7 +169,7 @@ Deployment manifests are ready in [render.yaml](render.yaml) (API + PostgreSQL) 
 - **Pending live hosting & visual browser verification:** Render/Vercel URLs and visual browser screenshots require pushing to GitHub and executing a quick live browser walkthrough (deployment configs are ready, CLI hosting/browser tools were absent locally).
 - **Point-in-time curated seed:** Startup/founder entries reflect researched snapshots (`lastVerifiedAt` shown per record) rather than live crawling.
 - **No OCR for scanned PDFs:** `pdf-parse` extracts embedded text layers; purely image-scanned PDFs require manual profile input.
-- **Test email safe mode:** Outbound sends to founder addresses are intentionally blocked (`403`); without SMTP credentials, test sends create `LOCAL_PREVIEW` receipts in PostgreSQL.
+- **Test email safe mode:** Outbound sends to founder addresses are intentionally blocked (`403`); production self-only test delivery uses the Resend HTTPS API (`RESEND_API_KEY` + verified `RESEND_FROM_EMAIL`) with optional SMTP fallback, and without any external email provider configured, test sends create explicit `LOCAL_PREVIEW` receipts in PostgreSQL.
 
 ---
 
