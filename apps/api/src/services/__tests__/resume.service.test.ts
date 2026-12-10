@@ -507,4 +507,90 @@ GitHub: https://github.com/devanshrao/vaultsync
       expect.arrayContaining(['Python', 'FastAPI']),
     );
   });
+
+  it('merges wrapped Tech Stack continuations without treating them as new project headers', () => {
+    const sample = `
+Candidate Demo
+candidate@example.com — +91-9000022222 — GitHub — LinkedIn
+
+Experience
+Frontend Developer Intern — KAPI Technologies\tJan 2025 – Apr 2025
+• Architected core portal modules delivering secure workflows and interactive analytics dashboards.
+
+Education
+Bachelor of Technology (B.Tech)
+VNR Vignana Jyothi Institute of Engineering and Technology - ( GPA: 9.18/10 )\t2023 – 2027
+Computer Science and Engineering
+
+Projects
+Conclude One — Enterprise Agentic Decision Intelligence Platform
+• Built an enterprise agentic platform using LangGraph, LangChain and ChromaDB to orchestrate specialized AI agents for enterprise decision-making.
+• Developed RAG pipelines integrating meeting transcripts, CRM records, emails, and enterprise knowledge.
+• Designed planner, knowledge, recommendation, risk, and explainability agents while reducing LLM inference calls.
+Tech Stack: Node.js, Express.js, React, MongoDB, LangGraph, LangChain, ChromaDB, Gemini/OpenRouter, Tailwind CSS
+Privacy Preserving Federated Learning Framework for healthcare Networks
+• Spearheaded the design and execution of a privacy-preserving federated learning framework for decentralized healthcare networks across 3 simulated medical nodes.
+• Designed a novel Trust-Based Secure Federated Aggregation (TSFA) mechanism to isolate malicious updates.
+• Programmed end-to-end encryption workflows using Differential Privacy and Homomorphic Encryption protocols, bench-
+marking performance against FedAvg and FedProx to achieve a 95% accuracy retention rate.
+Tech Stack: Python, TensorFlow/PyTorch, Scikit-learn, Numpy, Pandas, Federated Learning, Flower framework,Differential
+Privacy, Homomorphic Encryption
+Comparative Study of Prosody Modeling in Multilingual TTS Systems
+• Conducted an in-depth comparative analysis of state-of-the-art XTTS, VITS, and FastSpeech-2 architectures, investigating speaker conditioning dynamics, latent audio representations, and neural Text-to-Speech prosody modeling.
+• Formulated an automated multilingual speech synthesis and feature analysis pipeline using Coqui XTTS to programmatically extract core prosodic features (pitch, energy, and duration) across English and Hindi speech datasets.
+Tech Stack: Python, PyTorch, Coqui TTS, Librosa, NumPy, Matplotlib, Transformers
+
+Technical Skills
+Languages & Web: C, C++, Python, JavaScript, React.js, HTML, CSS
+`;
+
+    const res = extractResumeDeterministically(sample);
+
+    expect(res.extracted.projects).toHaveLength(3);
+    expect(res.extracted.projects.map((p) => p.name)).toEqual([
+      'Conclude One',
+      'Privacy Preserving Federated Learning Framework for healthcare Networks',
+      'Comparative Study of Prosody Modeling in Multilingual TTS Systems',
+    ]);
+
+    expect(res.extracted.projects[0]?.description).toBe(
+      'Enterprise Agentic Decision Intelligence Platform',
+    );
+    expect(res.extracted.projects[0]?.highlights).toHaveLength(3);
+
+    expect(res.extracted.projects[1]?.highlights).toHaveLength(3);
+    expect(res.extracted.projects[1]?.highlights?.[2]).toContain('benchmarking performance');
+    expect(res.extracted.projects[1]?.techStack).toEqual(
+      expect.arrayContaining([
+        'Python',
+        'TensorFlow',
+        'PyTorch',
+        'Scikit-learn',
+        'NumPy',
+        'Pandas',
+        'Federated Learning',
+        'Flower framework',
+        'Differential Privacy',
+        'Homomorphic Encryption',
+      ]),
+    );
+    expect(res.extracted.projects.map((p) => p.name)).not.toContain(
+      'Privacy, Homomorphic Encryption',
+    );
+
+    expect(res.extracted.projects[2]?.highlights).toHaveLength(2);
+    expect(res.extracted.projects[2]?.highlights?.[0]).toContain('XTTS, VITS, and FastSpeech-2');
+    expect(res.extracted.projects[2]?.highlights?.[1]).toContain('Coqui XTTS');
+    expect(res.extracted.projects[2]?.techStack).toEqual(
+      expect.arrayContaining([
+        'Python',
+        'PyTorch',
+        'Coqui TTS',
+        'Librosa',
+        'NumPy',
+        'Matplotlib',
+        'Transformers',
+      ]),
+    );
+  });
 });

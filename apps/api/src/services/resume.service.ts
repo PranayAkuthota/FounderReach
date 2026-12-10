@@ -146,6 +146,7 @@ const SKILL_CANONICAL_ALIASES: Record<string, string> = {
   k8s: 'Kubernetes',
   sklearn: 'Scikit-learn',
   scikit: 'Scikit-learn',
+  numpy: 'NumPy',
   golang: 'Go',
 };
 
@@ -926,6 +927,7 @@ interface ProjectBlockState {
   techStackLines: string[];
   urls: string[];
   sawTechStack: boolean;
+  inTechStack: boolean;
 }
 
 const ACTION_PROSE_START_RE =
@@ -958,13 +960,77 @@ function isRightColumnProjectMeta(rightColumn?: string): boolean {
   return rc.length >= 3 && !/[.!?]$/.test(rc);
 }
 
-function isStandaloneTitleCandidate(stripped: string): boolean {
-  if (stripped.length < 2 || stripped.length > 85) return false;
+function isStandaloneTitleCandidate(stripped: string, maxWords = 14): boolean {
+  if (stripped.length < 2 || stripped.length > 120) return false;
   if (!/^[A-Z0-9]/.test(stripped)) return false;
   if (/[.!?,;:]$/.test(stripped)) return false;
   if (ACTION_PROSE_START_RE.test(stripped)) return false;
   const words = stripped.split(/\s+/);
-  return words.length <= 8;
+  return words.length <= maxWords;
+}
+
+function isTechStackContinuation(line: ParsedPdfLine, active?: ProjectBlockState): boolean {
+  if (!active || !active.inTechStack || active.techStackLines.length === 0) return false;
+  const clean = line.text.trim();
+  if (!clean || BULLET_PREFIX_RE.test(clean) || TECH_STACK_PREFIX_RE.test(clean) || LINK_SUBLINE_RE.test(clean)) {
+    return false;
+  }
+
+  const textNoUrls = clean.replace(/https?:\/\/[^\s)>,]+/gi, '').trim();
+  const stripped = stripTrailingLinkBadge(textNoUrls);
+  if (!stripped) return false;
+
+  if (
+    NUMBERED_PROJECT_PREFIX_RE.test(clean) ||
+    hasExplicitProjectSeparator(stripped) ||
+    isRightColumnProjectMeta(line.rightColumn) ||
+    line.urls.length > 0 ||
+    /^[^()]{2,60}\([^()]{2,80}\)$/.test(stripped)
+  ) {
+    return false;
+  }
+
+  const prevTech = active.techStackLines[active.techStackLines.length - 1] ?? '';
+  if (/[,/|•-]\s*$|(?:\s+and)\s*$/i.test(prevTech.trim())) {
+    return true;
+  }
+
+  if (/^[a-z]/.test(stripped)) {
+    return true;
+  }
+
+  if (clean.includes(',')) {
+    const segments = clean
+      .replace(/\.$/, '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (segments.length >= 2 && segments.every((seg) => seg.split(/\s+/).length <= 4)) {
+      return true;
+    }
+  }
+
+  if (!line.precededByGap) {
+    const prevLastToken = prevTech.trim().split(/[\s,]+/).pop() ?? '';
+    const firstToken = stripped.split(/[\s,]+/)[0] ?? '';
+    const joinedTerm = `${prevLastToken} ${firstToken}`.trim().toLowerCase();
+    const formsKnownMultiWordTech =
+      Boolean(SKILL_CANONICAL_ALIASES[joinedTerm]) ||
+      KNOWN_SKILLS.some((k) => k.toLowerCase() === joinedTerm);
+    if (formsKnownMultiWordTech) {
+      return true;
+    }
+
+    const words = stripped.split(/\s+/);
+    if (
+      words.length <= 2 &&
+      KNOWN_SKILLS.some((k) => k.toLowerCase() === stripped.toLowerCase())
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 function isProjectHeaderLine(line: ParsedPdfLine, active?: ProjectBlockState): boolean {
@@ -997,12 +1063,12 @@ function isProjectHeaderLine(line: ParsedPdfLine, active?: ProjectBlockState): b
 
   // Standalone title line (no separator or URL) when starting section, after blank gap/Tech Stack,
   // or after a previous project's completed bullet sentence.
-  if (isStandaloneTitleCandidate(stripped)) {
+  if (isStandaloneTitleCandidate(stripped, active?.sawTechStack || line.precededByGap || !active ? 14 : 10)) {
     if (!active) return true;
     if (active.sawTechStack || line.precededByGap) return true;
     if (active.bullets.length > 0) {
       const lastBullet = active.bullets[active.bullets.length - 1] ?? '';
-      if (/[.!?\])]$/.test(lastBullet.trim()) && stripped.split(/\s+/).length <= 7) {
+      if (/[.!?\])]$/.test(lastBullet.trim()) && stripped.split(/\s+/).length <= 10) {
         return true;
       }
     }
@@ -1102,6 +1168,7 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
       if (active) {
         active.techStackLines.push(text);
         active.sawTechStack = true;
+        active.inTechStack = true;
         active.urls.push(...lineAllUrls);
       }
       continue;
@@ -1110,6 +1177,7 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
     if (BULLET_PREFIX_RE.test(text)) {
       const active = blocks[blocks.length - 1];
       if (active) {
+        active.inTechStack = false;
         active.bullets.push(text.replace(BULLET_PREFIX_RE, '').trim());
         active.urls.push(...lineAllUrls);
       }
@@ -1117,6 +1185,19 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
     }
 
     const active = blocks[blocks.length - 1];
+    if (isTechStackContinuation(line, active)) {
+      const lastTechIdx = active!.techStackLines.length - 1;
+      active!.techStackLines[lastTechIdx] = mergeHyphenatedWrap(
+        active!.techStackLines[lastTechIdx]!,
+        text,
+      );
+      active!.urls.push(...lineAllUrls);
+      continue;
+    }
+    if (active) {
+      active.inTechStack = false;
+    }
+
     if (isProjectHeaderLine(line, active)) {
       blocks.push({
         header: line,
@@ -1125,6 +1206,7 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
         techStackLines: [],
         urls: [...lineAllUrls],
         sawTechStack: false,
+        inTechStack: false,
       });
       continue;
     }
