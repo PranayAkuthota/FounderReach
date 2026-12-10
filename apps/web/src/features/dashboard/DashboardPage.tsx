@@ -382,11 +382,13 @@ export function DashboardPage() {
                     {act.transportMode !== 'NONE' && (
                       <span className="text-muted-foreground">
                         •{' '}
-                        {act.transportMode === 'RESEND'
-                          ? 'Resend accepted (self)'
-                          : act.transportMode === 'SMTP'
-                            ? 'SMTP accepted (self)'
-                            : 'Local preview'}{' '}
+                        {act.transportMode === 'BREVO'
+                          ? 'Brevo accepted (self)'
+                          : act.transportMode === 'RESEND'
+                            ? 'Resend accepted (self)'
+                            : act.transportMode === 'SMTP'
+                              ? 'SMTP accepted (self)'
+                              : 'Local preview'}{' '}
                         ({act.recipientEmail})
                       </span>
                     )}

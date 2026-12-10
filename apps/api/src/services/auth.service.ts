@@ -12,6 +12,12 @@ import { prisma } from '../config/prisma.js';
 import { logger } from '../config/logger.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
+  hasPartialBrevoConfig,
+  isBrevoConfigured,
+  sendViaBrevo,
+  type SendViaBrevoOptions,
+} from './brevo.service.js';
+import {
   hasPartialResendConfig,
   isResendConfigured,
   sendViaResend,
@@ -192,6 +198,7 @@ export async function getCurrentUser(userId: string): Promise<AuthUser> {
 }
 
 export interface SendVerificationOptions {
+  brevoOptions?: SendViaBrevoOptions;
   resendOptions?: SendViaResendOptions;
   appBaseUrl?: string;
   requestOrigin?: string;
@@ -245,8 +252,18 @@ export async function sendVerificationEmail(
     );
   }
 
+  const brevoConfig = options.brevoOptions?.brevoConfig;
+  if (hasPartialBrevoConfig(brevoConfig)) {
+    throw new AppError(
+      'Brevo email delivery is partially configured. Set both BREVO_API_KEY and BREVO_FROM_EMAIL before sending verification emails.',
+      503,
+      'BREVO_CONFIG_INCOMPLETE',
+    );
+  }
+
+  const brevoConfigured = isBrevoConfigured(brevoConfig);
   const resendConfig = options.resendOptions?.resendConfig;
-  if (hasPartialResendConfig(resendConfig)) {
+  if (!brevoConfigured && hasPartialResendConfig(resendConfig)) {
     throw new AppError(
       'Resend email delivery is partially configured. Set both RESEND_API_KEY and RESEND_FROM_EMAIL before sending verification emails.',
       503,
@@ -254,12 +271,12 @@ export async function sendVerificationEmail(
     );
   }
 
-  const resendConfigured = isResendConfigured(resendConfig);
-  if (!resendConfigured && env.NODE_ENV === 'production') {
+  const resendConfigured = !brevoConfigured && isResendConfigured(resendConfig);
+  if (!brevoConfigured && !resendConfigured && env.NODE_ENV === 'production') {
     throw new AppError(
-      'Resend email delivery must be configured in production to send account verification links. Configure RESEND_API_KEY and RESEND_FROM_EMAIL.',
+      'An external transactional email provider must be configured in production to send account verification links. Configure BREVO_API_KEY and BREVO_FROM_EMAIL (or optional RESEND_API_KEY and RESEND_FROM_EMAIL).',
       503,
-      'RESEND_NOT_CONFIGURED',
+      'EMAIL_PROVIDER_NOT_CONFIGURED',
     );
   }
 
@@ -280,7 +297,7 @@ export async function sendVerificationEmail(
   ).replace(/\/+$/, '');
   const verificationUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
 
-  if (resendConfigured) {
+  if (brevoConfigured || resendConfigured) {
     const subject = 'Verify your FounderReach account email';
     const text = [
       `Hi ${user.fullName},`,
@@ -295,6 +312,35 @@ export async function sendVerificationEmail(
     ].join('\n');
 
     try {
+      if (brevoConfigured) {
+        const result = await sendViaBrevo(
+          {
+            to: user.email,
+            subject,
+            text,
+            idempotencyKey: `verify-${user.id}-${tokenHash.slice(0, 16)}`,
+          },
+          options.brevoOptions,
+        );
+
+        logger.info('Account verification email accepted by Brevo', {
+          userId: user.id,
+          email: user.email,
+          messageId: result.messageId,
+        });
+
+        return {
+          sent: true,
+          alreadyVerified: false,
+          transportMode: 'BREVO',
+          email: user.email,
+          expiresAt: expiresAt.toISOString(),
+          messageId: result.messageId,
+          deliveryStatus: result.deliveryStatus,
+          summary: `Verification link sent via Brevo to ${user.email} (provider message ID ${result.messageId}). Click the link within 30 minutes to verify your account.`,
+        };
+      }
+
       const result = await sendViaResend(
         {
           to: user.email,

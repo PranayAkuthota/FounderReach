@@ -79,11 +79,12 @@ export function VerifyEmailPage() {
       setResendInfo(res.summary);
       toast({
         title:
-          res.transportMode === 'RESEND'
+          res.transportMode === 'BREVO' || res.transportMode === 'RESEND'
             ? `Verification email sent to ${res.email}`
             : 'Verification token updated',
         description: res.summary,
-        variant: res.transportMode === 'RESEND' ? 'success' : 'default',
+        variant:
+          res.transportMode === 'BREVO' || res.transportMode === 'RESEND' ? 'success' : 'default',
       });
     } catch (err) {
       const msg =

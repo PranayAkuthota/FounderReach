@@ -2,6 +2,7 @@ import type { SettingsDTO, UpdateSettingsInput } from '@founderreach/shared';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getBrevoRuntimeConfig, isBrevoConfigured } from './brevo.service.js';
 import { getActiveEmailProvider, isSmtpConfigured } from './mailer.service.js';
 import { getResendRuntimeConfig, isResendConfigured } from './resend.service.js';
 
@@ -75,14 +76,19 @@ export async function getSettings(userId: string): Promise<SettingsDTO> {
     },
     emailTransport: {
       activeProvider: getActiveEmailProvider(),
+      brevoConfigured: isBrevoConfigured(),
       resendConfigured: isResendConfigured(),
       smtpConfigured: isSmtpConfigured(),
-      fromName: isResendConfigured()
-        ? getResendRuntimeConfig().fromName
-        : env.SMTP_FROM_NAME,
-      senderConfigured: isResendConfigured()
-        ? Boolean(getResendRuntimeConfig().fromEmail)
-        : Boolean(env.SMTP_FROM_EMAIL || env.SMTP_USER),
+      fromName: isBrevoConfigured()
+        ? getBrevoRuntimeConfig().fromName
+        : isResendConfigured()
+          ? getResendRuntimeConfig().fromName
+          : env.SMTP_FROM_NAME,
+      senderConfigured: isBrevoConfigured()
+        ? Boolean(getBrevoRuntimeConfig().fromEmail)
+        : isResendConfigured()
+          ? Boolean(getResendRuntimeConfig().fromEmail)
+          : Boolean(env.SMTP_FROM_EMAIL || env.SMTP_USER),
     },
     ollama: {
       configured: Boolean(env.OLLAMA_BASE_URL),

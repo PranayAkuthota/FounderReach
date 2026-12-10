@@ -50,11 +50,16 @@ export function SettingsPage() {
       toast({
         title: res.alreadyVerified
           ? 'Account email already verified'
-          : res.transportMode === 'RESEND'
+          : res.transportMode === 'BREVO' || res.transportMode === 'RESEND'
             ? `Verification email sent to ${res.email}`
             : 'Verification token generated (local preview)',
         description: res.summary,
-        variant: res.transportMode === 'RESEND' || res.alreadyVerified ? 'success' : 'default',
+        variant:
+          res.transportMode === 'BREVO' ||
+          res.transportMode === 'RESEND' ||
+          res.alreadyVerified
+            ? 'success'
+            : 'default',
       });
     },
     onError: (err) => {
@@ -285,33 +290,40 @@ export function SettingsPage() {
             <div className="flex items-center justify-between rounded-md border border-border px-3 py-2.5">
               <div>
                 <p className="font-semibold text-foreground">
-                  {settings.emailTransport?.activeProvider === 'RESEND'
-                    ? 'Resend Email API (HTTPS)'
-                    : settings.emailTransport?.activeProvider === 'SMTP'
-                      ? 'SMTP Test Transport'
-                      : 'Email Test Transport'}
+                  {settings.emailTransport?.activeProvider === 'BREVO'
+                    ? 'Brevo Transactional API (HTTPS)'
+                    : settings.emailTransport?.activeProvider === 'RESEND'
+                      ? 'Resend Email API (HTTPS)'
+                      : settings.emailTransport?.activeProvider === 'SMTP'
+                        ? 'SMTP Test Transport'
+                        : 'Email Test Transport'}
                 </p>
                 <p className="text-muted-foreground">
                   Sender: {settings.emailTransport?.fromName ?? settings.smtp.fromName}
                   {settings.emailTransport?.activeProvider === 'SMTP'
                     ? ` • Port ${settings.smtp.port}`
-                    : settings.emailTransport?.activeProvider === 'RESEND'
+                    : settings.emailTransport?.activeProvider === 'BREVO' ||
+                        settings.emailTransport?.activeProvider === 'RESEND'
                       ? ' • HTTPS API (Port 443)'
                       : ' • No external provider set'}
                 </p>
               </div>
               <Badge
                 variant={
-                  settings.emailTransport?.activeProvider === 'RESEND' || settings.smtp.configured
+                  settings.emailTransport?.activeProvider === 'BREVO' ||
+                  settings.emailTransport?.activeProvider === 'RESEND' ||
+                  settings.smtp.configured
                     ? 'success'
                     : 'warning'
                 }
               >
-                {settings.emailTransport?.activeProvider === 'RESEND'
-                  ? 'Resend Configured'
-                  : settings.smtp.configured
-                    ? 'SMTP Configured'
-                    : 'Local Preview Mode'}
+                {settings.emailTransport?.activeProvider === 'BREVO'
+                  ? 'Brevo Configured'
+                  : settings.emailTransport?.activeProvider === 'RESEND'
+                    ? 'Resend Configured'
+                    : settings.smtp.configured
+                      ? 'SMTP Configured'
+                      : 'Local Preview Mode'}
               </Badge>
             </div>
 

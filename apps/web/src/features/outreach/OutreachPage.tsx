@@ -57,6 +57,7 @@ function stageBadgeVariant(stage: OutreachStage): 'neutral' | 'primary' | 'succe
 
 function getHonestStageLabel(item: OutreachItemDTO): string {
   if (item.stage === 'TEST_SENT') {
+    if (item.latestTestTransport === 'BREVO') return 'Brevo Accepted (Self Inbox)';
     if (item.latestTestTransport === 'RESEND') return 'Resend Accepted (Self Inbox)';
     if (item.latestTestTransport === 'SMTP') return 'Test Sent (Self Inbox)';
     if (item.latestTestTransport === 'LOCAL_PREVIEW') return 'Test Previewed (Local)';
@@ -542,9 +543,13 @@ export function OutreachPage() {
                         {act.transportMode !== 'NONE' && (
                           <span className="ml-2 text-muted-foreground">
                             (
-                            {act.transportMode === 'SMTP'
-                              ? `Self SMTP → ${act.recipientEmail}`
-                              : `Local Preview → ${act.recipientEmail}`}
+                            {act.transportMode === 'BREVO'
+                              ? `Brevo API (Self) → ${act.recipientEmail}`
+                              : act.transportMode === 'RESEND'
+                                ? `Resend API (Self) → ${act.recipientEmail}`
+                                : act.transportMode === 'SMTP'
+                                  ? `Self SMTP → ${act.recipientEmail}`
+                                  : `Local Preview → ${act.recipientEmail}`}
                             )
                           </span>
                         )}

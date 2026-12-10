@@ -92,11 +92,14 @@ export async function getDashboardSummary(userId: string): Promise<DashboardSumm
     }),
   ]);
 
+  const brevoAcceptedCount = testSentActivities.filter(
+    (a) => a.transportMode === 'BREVO',
+  ).length;
   const resendAcceptedCount = testSentActivities.filter(
     (a) => a.transportMode === 'RESEND',
   ).length;
   const smtpSentCount = testSentActivities.filter((a) => a.transportMode === 'SMTP').length;
-  const smtpDeliveredCount = resendAcceptedCount + smtpSentCount;
+  const smtpDeliveredCount = brevoAcceptedCount + resendAcceptedCount + smtpSentCount;
   const localPreviewCount = testSentActivities.filter(
     (a) => a.transportMode === 'LOCAL_PREVIEW',
   ).length;
@@ -127,6 +130,7 @@ export async function getDashboardSummary(userId: string): Promise<DashboardSumm
       draftsCount,
       selfTestEmailsCount: testSentActivities.length,
       smtpDeliveredCount,
+      brevoAcceptedCount,
       resendAcceptedCount,
       smtpSentCount,
       localPreviewCount,

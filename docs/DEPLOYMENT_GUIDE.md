@@ -13,25 +13,23 @@ FounderReach uses a two-service architecture with zero paid API keys:
 
 ---
 
-## 2. Production Email Delivery (Resend API over HTTPS)
-Render Free web services block outbound SMTP ports (`25`, `465`, `587`), causing Nodemailer SMTP connections to fail with `ETIMEDOUT`. FounderReach uses the official **Resend Node.js SDK** (`resend`) over HTTPS (`443`) as its primary production provider:
+## 2. Production Email Delivery (Brevo Transactional HTTP API over HTTPS)
+Render Free web services block outbound SMTP ports (`25`, `465`, `587`), causing Nodemailer SMTP connections to fail with `ETIMEDOUT`. FounderReach uses **Brevo's official Transactional Email HTTP API** (`POST https://api.brevo.com/v3/smtp/email` over HTTPS port `443`) as its primary production provider, with **Resend** retained as an optional provider.
 
-### Resend Domain Verification & Sender Setup
-1. Sign in to [Resend](https://resend.com) and create an API key (**Sending access**).
-2. **Sender address (`RESEND_FROM_EMAIL`):**
-   - **Recommended (for any user's `testEmail`):** Verify a custom domain under **Resend → Domains** (add DNS `SPF`/`DKIM` records) and use an address on that domain, such as `founderreach@yourdomain.com`.
-   - **Sandbox testing:** If you have not verified a custom domain yet, Resend provides `onboarding@resend.dev`, which only delivers to the email address registered on your Resend account.
-   - **Important:** Do **not** set a free `@gmail.com` / `@outlook.com` address as `RESEND_FROM_EMAIL` — Resend cannot verify third-party consumer webmail domains. Your personal Gmail address should only be used as your account's authenticated `testEmail` recipient.
+### Brevo Verified Sender & Restricted API Key Setup
+1. In [Brevo](https://app.brevo.com), create a **Restricted API Key** with **Transactional email** permission enabled (`SMTP & API → API Keys`). Never commit the key to Git.
+2. Confirm your verified sender email under **Senders & IPs → Senders** (for example, `akuthotapranaykumar@gmail.com`). Brevo supports sending via an individually verified sender address before full custom domain DNS authentication is complete.
 3. Add these environment variables in **Render Dashboard → `founderreach-api` → Environment**:
-   - `RESEND_API_KEY=re_...` *(secret)*
-   - `RESEND_FROM_EMAIL=outreach@yourdomain.com` *(verified Resend sender)*
-   - `RESEND_FROM_NAME=FounderReach Test Send`
-   - `RESEND_TIMEOUT_MS=12000` *(optional; defaults to 12000 ms)*
+   - `BREVO_API_KEY=xkeysib-...` *(secret)*
+   - `BREVO_FROM_EMAIL=akuthotapranaykumar@gmail.com` *(verified Brevo sender address)*
+   - `BREVO_FROM_NAME=FounderReach Test Send`
+   - `BREVO_TIMEOUT_MS=12000` *(optional; defaults to 12000 ms)*
    - `APP_BASE_URL=https://<your-app>.vercel.app` *(recommended; used in account email-verification links — falls back to the first `CORS_ORIGIN` entry if omitted)*
    - `SAFE_TEST_SEND_ONLY=true` *(mandatory)*
-4. Remove or leave blank any legacy `SMTP_*` keys unless intentionally using SMTP on a paid host. When neither Resend nor SMTP is configured locally, FounderReach records explicit `LOCAL_PREVIEW` receipts (`No External Email Sent`). Note: in `production`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are required to send account email-verification links.
-5. **Account Email Ownership Verification:** Before any signed-in user can use **Send Test Email to Myself**, they must click **Verify Email** in Email Studio (or Settings) and open the 30-minute one-time verification link delivered via Resend to their authenticated account email (`POST /api/auth/send-verification` → `POST /api/auth/verify-email`).
-6. **Delivery Semantics:** When **Send Test Email to Myself** succeeds with Resend, Resend has accepted the email via API (`deliveryStatus: ACCEPTED_BY_PROVIDER`) and saved the Resend message ID in `EmailActivity`; final inbox placement still depends on domain DNS reputation and recipient mail server policies.
+4. **Optional Resend fallback (`RESEND_*`):** If Brevo is configured, FounderReach does **not** require Resend or a verified Resend domain. Leave `RESEND_API_KEY` and `RESEND_FROM_EMAIL` blank unless intentionally using Resend instead of Brevo.
+5. **Optional legacy `SMTP_*` keys:** Leave blank on Render Free. When no external provider is configured locally (`NODE_ENV !== 'production'`), FounderReach records explicit `LOCAL_PREVIEW` receipts (`No External Email Sent`). In `production`, either Brevo or Resend must be configured to send account email-verification links.
+6. **Account Email Ownership Verification & Self-Only Test Sends:** Before any signed-in user can use **Send Test Email to Myself**, they must click **Verify Email** in Email Studio (or Settings) and open the 30-minute one-time verification link delivered via Brevo to their authenticated account email (`POST /api/auth/send-verification` → `POST /api/auth/verify-email`). Both verification links and test emails route strictly to the signed-in user's verified account email, and founder contact addresses are unconditionally blocked.
+7. **Delivery Semantics:** When Brevo accepts a message, FounderReach records `deliveryStatus: ACCEPTED_BY_PROVIDER` and stores the returned Brevo `messageId` in `EmailActivity`; final inbox placement still depends on recipient mail server policies.
 
 ---
 

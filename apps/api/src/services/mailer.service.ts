@@ -3,6 +3,13 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
+  hasPartialBrevoConfig,
+  isBrevoConfigured,
+  sendViaBrevo,
+  type BrevoFetchLike,
+  type BrevoRuntimeConfig,
+} from './brevo.service.js';
+import {
   hasPartialResendConfig,
   isResendConfigured,
   sendViaResend,
@@ -23,7 +30,7 @@ export interface SafeSendParams {
 
 export interface SafeSendResult {
   recipientEmail: string;
-  transportMode: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
+  transportMode: 'BREVO' | 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
   deliveryStatus: 'ACCEPTED_BY_PROVIDER' | 'LOCAL_PREVIEW';
   delivered: boolean;
   previewed: boolean;
@@ -55,6 +62,8 @@ export interface SmtpTransportLike {
 }
 
 export interface SendSafeTestEmailOptions {
+  brevoConfig?: BrevoRuntimeConfig;
+  brevoFetchFn?: BrevoFetchLike;
   resendConfig?: ResendRuntimeConfig;
   createResendClient?: (apiKey: string) => ResendClientLike;
   smtpConfig?: SmtpRuntimeConfig;
@@ -96,9 +105,13 @@ export function hasPartialSmtpConfig(config?: SmtpRuntimeConfig): boolean {
 }
 
 export function getActiveEmailProvider(options?: {
+  brevoConfig?: BrevoRuntimeConfig;
   resendConfig?: ResendRuntimeConfig;
   smtpConfig?: SmtpRuntimeConfig;
-}): 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW' {
+}): 'BREVO' | 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW' {
+  if (isBrevoConfigured(options?.brevoConfig)) {
+    return 'BREVO';
+  }
   if (isResendConfigured(options?.resendConfig)) {
     return 'RESEND';
   }
@@ -336,7 +349,41 @@ export async function sendSafeTestEmail(
     params.body,
   ].join('\n');
 
-  // 1. Primary Production Provider: Resend API (HTTPS / Port 443)
+  // 1. Primary Transactional Provider: Brevo HTTP API (HTTPS / Port 443)
+  if (hasPartialBrevoConfig(options.brevoConfig)) {
+    throw new AppError(
+      'Brevo configuration is incomplete. Set both BREVO_API_KEY and BREVO_FROM_EMAIL (or clear both to fall back to optional Resend / SMTP / local preview).',
+      503,
+      'BREVO_CONFIG_INCOMPLETE',
+    );
+  }
+
+  if (isBrevoConfigured(options.brevoConfig)) {
+    const brevoRes = await sendViaBrevo(
+      {
+        to: recipientEmail,
+        subject: wrappedSubject,
+        text: wrappedText,
+        idempotencyKey: params.idempotencyKey,
+      },
+      {
+        brevoConfig: options.brevoConfig,
+        fetchFn: options.brevoFetchFn,
+      },
+    );
+
+    return {
+      recipientEmail,
+      transportMode: 'BREVO',
+      deliveryStatus: brevoRes.deliveryStatus,
+      delivered: true,
+      previewed: false,
+      messageId: brevoRes.messageId,
+      summary: `Accepted by Brevo (ID: ${brevoRes.messageId}) for delivery to your test address (${recipientEmail}). Provider acceptance does not confirm final inbox delivery.`,
+    };
+  }
+
+  // 2. Optional Transactional Provider: Resend API (HTTPS / Port 443)
   if (hasPartialResendConfig(options.resendConfig)) {
     throw new AppError(
       'Resend configuration is incomplete. Set both RESEND_API_KEY and RESEND_FROM_EMAIL (or clear both to fall back to optional SMTP / local preview).',

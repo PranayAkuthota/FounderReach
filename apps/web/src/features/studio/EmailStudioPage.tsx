@@ -276,11 +276,14 @@ export function EmailStudioPage() {
       setVerificationSentInfo(res);
       toast({
         title:
-          res.transportMode === 'RESEND'
+          res.transportMode === 'BREVO' || res.transportMode === 'RESEND'
             ? `Verification link sent to ${res.email}`
             : 'Verification token updated (local preview)',
         description: res.summary,
-        variant: res.transportMode === 'RESEND' ? 'success' : 'default',
+        variant:
+          res.transportMode === 'BREVO' || res.transportMode === 'RESEND'
+            ? 'success'
+            : 'default',
       });
     },
     onError: (err) => {
@@ -337,11 +340,13 @@ export function EmailStudioPage() {
       void queryClient.invalidateQueries({ queryKey: ['email-drafts'] });
       toast({
         title:
-          res.testSend.transportMode === 'RESEND'
-            ? `Accepted by Resend for ${res.testSend.recipientEmail}`
-            : res.testSend.delivered
-              ? `Test email accepted via SMTP for ${res.testSend.recipientEmail}`
-              : 'Safe self-test preview recorded (no external email sent)',
+          res.testSend.transportMode === 'BREVO'
+            ? `Accepted by Brevo for ${res.testSend.recipientEmail}`
+            : res.testSend.transportMode === 'RESEND'
+              ? `Accepted by Resend for ${res.testSend.recipientEmail}`
+              : res.testSend.delivered
+                ? `Test email accepted via SMTP for ${res.testSend.recipientEmail}`
+                : 'Safe self-test preview recorded (no external email sent)',
         description: res.testSend.summary,
         variant: res.testSend.delivered ? 'success' : 'default',
       });
@@ -560,7 +565,9 @@ export function EmailStudioPage() {
                         <Badge
                           variant={
                             act.type === 'TEST_SENT'
-                              ? act.transportMode === 'RESEND' || act.transportMode === 'SMTP'
+                              ? act.transportMode === 'BREVO' ||
+                                act.transportMode === 'RESEND' ||
+                                act.transportMode === 'SMTP'
                                 ? 'success'
                                 : 'primary'
                               : 'neutral'
@@ -573,11 +580,13 @@ export function EmailStudioPage() {
                         </span>
                         {act.transportMode !== 'NONE' && (
                           <Badge variant="neutral">
-                            {act.transportMode === 'RESEND'
-                              ? 'Resend API Accepted (Self-Test)'
-                              : act.transportMode === 'SMTP'
-                                ? 'SMTP Accepted (Self-Test)'
-                                : 'Local Preview (No External Email Sent)'}
+                            {act.transportMode === 'BREVO'
+                              ? 'Brevo API Accepted (Self-Test)'
+                              : act.transportMode === 'RESEND'
+                                ? 'Resend API Accepted (Self-Test)'
+                                : act.transportMode === 'SMTP'
+                                  ? 'SMTP Accepted (Self-Test)'
+                                  : 'Local Preview (No External Email Sent)'}
                           </Badge>
                         )}
                       </div>
@@ -998,6 +1007,7 @@ export function EmailStudioPage() {
                     {lastTestReceipt && (
                       <div
                         className={
+                          lastTestReceipt.transportMode === 'BREVO' ||
                           lastTestReceipt.transportMode === 'RESEND' ||
                           lastTestReceipt.transportMode === 'SMTP'
                             ? 'rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950'
@@ -1005,11 +1015,13 @@ export function EmailStudioPage() {
                         }
                       >
                         <p className="font-semibold">
-                          {lastTestReceipt.transportMode === 'RESEND'
-                            ? 'Accepted by Resend for Self-Test'
-                            : lastTestReceipt.transportMode === 'SMTP'
-                              ? 'Accepted via SMTP for Self-Test'
-                              : 'Local Self-Test Preview Recorded (No External Email Sent)'}
+                          {lastTestReceipt.transportMode === 'BREVO'
+                            ? 'Accepted by Brevo for Self-Test'
+                            : lastTestReceipt.transportMode === 'RESEND'
+                              ? 'Accepted by Resend for Self-Test'
+                              : lastTestReceipt.transportMode === 'SMTP'
+                                ? 'Accepted via SMTP for Self-Test'
+                                : 'Local Self-Test Preview Recorded (No External Email Sent)'}
                         </p>
                         <p className="mt-0.5">{lastTestReceipt.summary}</p>
                       </div>

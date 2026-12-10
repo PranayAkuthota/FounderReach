@@ -315,4 +315,89 @@ describe('Account email ownership verification flow & test-send protection', () 
       }),
     ).toBe('https://founder-reach.vercel.app');
   });
+
+  it('sends account verification emails via Brevo without Resend and cleans up pending token on provider error', async () => {
+    const brevoUserEmail = 'verify-brevo@example.test';
+    await prisma.user.deleteMany({ where: { email: brevoUserEmail } });
+
+    try {
+      const reg = await request(app).post('/api/auth/register').send({
+        fullName: 'Brevo Verification User',
+        email: brevoUserEmail,
+        password: 'Password123!',
+      });
+      expect(reg.status).toBe(201);
+      const userId = reg.body.user.id as string;
+
+      const failingFetch = vi.fn(async () => {
+        return new Response(
+          JSON.stringify({ code: 'unauthorized', message: 'Invalid Brevo key' }),
+          { status: 401 },
+        );
+      });
+
+      await expect(
+        sendVerificationEmail(userId, {
+          appBaseUrl: 'https://founderreach.vercel.app',
+          brevoOptions: {
+            brevoConfig: {
+              apiKey: 'xkeysib-invalid-key-123456',
+              fromEmail: 'akuthotapranaykumar@gmail.com',
+              fromName: 'FounderReach Test Send',
+              timeoutMs: 2000,
+            },
+            fetchFn: failingFetch,
+          },
+        }),
+      ).rejects.toMatchObject({ statusCode: 502, code: 'BREVO_AUTH_FAILED' });
+
+      const afterFailUser = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { emailVerifyTokenHash: true, emailVerifyExpiresAt: true, emailVerifiedAt: true },
+      });
+      expect(afterFailUser.emailVerifyTokenHash).toBeNull();
+      expect(afterFailUser.emailVerifyExpiresAt).toBeNull();
+      expect(afterFailUser.emailVerifiedAt).toBeNull();
+
+      let sentPayload: {
+        sender?: { email: string; name: string };
+        to?: Array<{ email: string }>;
+        textContent?: string;
+      } = {};
+      const okFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+        sentPayload = JSON.parse(String(init?.body)) as typeof sentPayload;
+        return new Response(JSON.stringify({ messageId: '<brevo-verify-msg-1>' }), { status: 201 });
+      });
+
+      const sendRes = await sendVerificationEmail(userId, {
+        appBaseUrl: 'https://founderreach.vercel.app',
+        brevoOptions: {
+          brevoConfig: {
+            apiKey: 'xkeysib-valid-mock-key-123456',
+            fromEmail: 'akuthotapranaykumar@gmail.com',
+            fromName: 'FounderReach Test Send',
+            timeoutMs: 2000,
+          },
+          fetchFn: okFetch,
+        },
+      });
+
+      expect(okFetch).toHaveBeenCalledTimes(1);
+      expect(sendRes.transportMode).toBe('BREVO');
+      expect(sendRes.messageId).toBe('<brevo-verify-msg-1>');
+      expect(sentPayload.sender?.email).toBe('akuthotapranaykumar@gmail.com');
+      expect(sentPayload.to).toEqual([{ email: brevoUserEmail }]);
+
+      const match = sentPayload.textContent?.match(
+        /https:\/\/founderreach\.vercel\.app\/verify-email\?token=([a-f0-9]+)/,
+      );
+      expect(match?.[1]).toBeTruthy();
+
+      const verified = await verifyEmailByToken(match![1]!);
+      expect(verified.email).toBe(brevoUserEmail);
+      expect(verified.emailVerified).toBe(true);
+    } finally {
+      await prisma.user.deleteMany({ where: { email: brevoUserEmail } });
+    }
+  });
 });

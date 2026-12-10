@@ -145,8 +145,9 @@ export interface HealthResponse {
   capabilities: {
     safeTestSendOnly: boolean;
     smtpConfigured: boolean;
+    brevoConfigured?: boolean;
     resendConfigured?: boolean;
-    emailProvider?: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
+    emailProvider?: 'BREVO' | 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
     ollamaConfigured: boolean;
   };
 }
@@ -253,7 +254,7 @@ export type VerifyEmailInput = z.infer<typeof VerifyEmailSchema>;
 export interface SendVerificationResponse {
   sent: boolean;
   alreadyVerified?: boolean;
-  transportMode: 'RESEND' | 'LOCAL_PREVIEW' | 'NONE';
+  transportMode: 'BREVO' | 'RESEND' | 'LOCAL_PREVIEW' | 'NONE';
   email: string;
   expiresAt: string | null;
   messageId?: string | null;
@@ -794,7 +795,7 @@ export interface OutreachItemDTO {
     lastTestSentAt: string | null;
     updatedAt: string;
   } | null;
-  latestTestTransport: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW' | 'NONE';
+  latestTestTransport: 'BREVO' | 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW' | 'NONE';
   founder: {
     id: string;
     fullName: string;
@@ -828,6 +829,7 @@ export interface DashboardSummaryDTO {
     draftsCount: number;
     selfTestEmailsCount: number;
     smtpDeliveredCount: number;
+    brevoAcceptedCount?: number;
     resendAcceptedCount?: number;
     smtpSentCount?: number;
     localPreviewCount: number;
@@ -894,7 +896,8 @@ export interface SettingsDTO {
     fromName: string;
   };
   emailTransport?: {
-    activeProvider: 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
+    activeProvider: 'BREVO' | 'RESEND' | 'SMTP' | 'LOCAL_PREVIEW';
+    brevoConfigured?: boolean;
     resendConfigured: boolean;
     smtpConfigured: boolean;
     fromName: string;
