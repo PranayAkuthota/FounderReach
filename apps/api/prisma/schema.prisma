@@ -93,13 +93,16 @@ enum MatchCategory {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
-  fullName     String
-  testEmail    String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                   String    @id @default(uuid())
+  email                String    @unique
+  passwordHash         String
+  fullName             String
+  testEmail            String
+  emailVerifiedAt      DateTime?
+  emailVerifyTokenHash String?
+  emailVerifyExpiresAt DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   profile    CandidateProfile?
   resumes    Resume[]
@@ -108,6 +111,8 @@ model User {
   campaigns  OutreachCampaign[]
   outreaches OutreachStatus[]
   activities EmailActivity[]
+
+  @@index([emailVerifyTokenHash])
 }
 
 model CandidateProfile {

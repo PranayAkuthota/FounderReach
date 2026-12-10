@@ -33,3 +33,27 @@ export async function me(
   }
 }
 
+export async function sendVerification(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await authService.sendVerificationEmail(req.userId!, {
+      requestOrigin: req.get('origin') ?? undefined,
+    });
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await authService.verifyEmailByToken(req.body.token);
+    res.status(200).json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+

@@ -9,7 +9,7 @@ import {
   User,
   UserCheck,
 } from 'lucide-react';
-import type { SettingsDTO } from '@founderreach/shared';
+import type { SendVerificationResponse, SettingsDTO } from '@founderreach/shared';
 import { apiRequest, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { useAuth } from '@/features/auth/AuthContext';
@@ -32,12 +32,43 @@ export function SettingsPage() {
   });
 
   const [fullName, setFullName] = React.useState('');
-  const [testEmail, setTestEmail] = React.useState('');
+  const [verificationSummary, setVerificationSummary] = React.useState<string | null>(null);
+
+  const sendVerificationMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<SendVerificationResponse>('/auth/send-verification', {
+        method: 'POST',
+      }),
+    onSuccess: async (res) => {
+      setVerificationSummary(res.summary);
+      if (res.alreadyVerified) {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['settings'] }),
+          refreshUser(),
+        ]);
+      }
+      toast({
+        title: res.alreadyVerified
+          ? 'Account email already verified'
+          : res.transportMode === 'RESEND'
+            ? `Verification email sent to ${res.email}`
+            : 'Verification token generated (local preview)',
+        description: res.summary,
+        variant: res.transportMode === 'RESEND' || res.alreadyVerified ? 'success' : 'default',
+      });
+    },
+    onError: (err) => {
+      toast({
+        title: 'Verification request failed',
+        description: err instanceof ApiError ? err.message : 'Unable to send verification email.',
+        variant: 'error',
+      });
+    },
+  });
 
   React.useEffect(() => {
     if (data?.settings) {
       setFullName(data.settings.account.fullName);
-      setTestEmail(data.settings.account.testEmail);
     }
   }, [data]);
 
@@ -45,7 +76,7 @@ export function SettingsPage() {
     mutationFn: () =>
       apiRequest<{ settings: SettingsDTO }>('/settings', {
         method: 'PATCH',
-        body: JSON.stringify({ fullName, testEmail }),
+        body: JSON.stringify({ fullName }),
       }),
     onSuccess: async () => {
       await Promise.all([
@@ -54,7 +85,7 @@ export function SettingsPage() {
       ]);
       toast({
         title: 'Settings saved',
-        description: 'Your safe self-only test-send address has been updated.',
+        description: 'Your account display name has been updated.',
         variant: 'success',
       });
     },
@@ -97,12 +128,12 @@ export function SettingsPage() {
           Workspace Settings
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your safe test-send address, inspect runtime capabilities, and view account info.
+          Review your locked test-send account email, runtime capabilities, and account details.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Test Email & Account Settings */}
+        {/* Account & Self-Only Test-Send Guardrail */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -110,16 +141,62 @@ export function SettingsPage() {
               Self-Only Test-Send Configuration
             </CardTitle>
             <CardDescription>
-              All test emails are strictly restricted to your own email address below.
+              All test emails are locked strictly to your signed-in account email address.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="rounded-md border border-primary/20 bg-accent/40 p-3 text-xs leading-relaxed text-foreground">
-              <strong>Safe Mode Enforced ({settings.safety.safeTestSendOnly ? 'ON' : 'OFF'}):</strong>{' '}
-              The backend blocks founder addresses and arbitrary recipient overrides. Only{' '}
-              <span className="font-mono font-semibold">{settings.safety.selfOnlyRecipient}</span>{' '}
-              can receive test sends.
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <strong>Safe Mode Enforced ({settings.safety.safeTestSendOnly ? 'ON' : 'OFF'})</strong>
+                {settings.account.emailVerified ? (
+                  <Badge variant="success">Email Verified</Badge>
+                ) : (
+                  <Badge variant="warning">Verification Required</Badge>
+                )}
+              </div>
+              The backend blocks founder addresses and arbitrary recipient overrides. Only your
+              verified account email{' '}
+              <span className="font-mono font-semibold">{settings.account.email}</span> can receive
+              test sends.
             </div>
+
+            {!settings.account.emailVerified && (
+              <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <p>
+                  Verify ownership of <span className="font-mono font-semibold">{settings.account.email}</span>{' '}
+                  to unlock self-only test sending in Email Studio.
+                </p>
+                {verificationSummary && (
+                  <p className="rounded border border-amber-300/70 bg-white/70 px-2.5 py-1.5 font-medium">
+                    {verificationSummary}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    loading={sendVerificationMutation.isPending}
+                    onClick={() => sendVerificationMutation.mutate()}
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    {verificationSummary ? 'Resend Verification Email' : 'Verify Email'}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ['settings'] }),
+                        refreshUser(),
+                      ])
+                    }
+                  >
+                    Refresh Status
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <form
               onSubmit={(e) => {
@@ -135,15 +212,14 @@ export function SettingsPage() {
                 onChange={(e) => setFullName(e.target.value)}
               />
               <Input
-                label="Verified Test-Send Email"
+                label="Authenticated Account Email (Test Recipient)"
                 type="email"
-                required
-                value={testEmail}
-                onChange={(e) => setTestEmail(e.target.value)}
-                hint="Defaults to your registration email. Used exclusively for self-test delivery."
+                value={settings.account.email}
+                disabled
+                hint="Read-only login email. Test sends always deliver exclusively to this authenticated account address."
               />
               <Button type="submit" size="sm" loading={saveMutation.isPending}>
-                Save Test Email Settings
+                Save Account Settings
               </Button>
             </form>
           </CardContent>

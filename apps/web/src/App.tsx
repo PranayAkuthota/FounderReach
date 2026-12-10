@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { AuthProvider, ProtectedRoute } from '@/features/auth/AuthContext';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
+import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { DiscoverPage } from '@/features/discover/DiscoverPage';
@@ -35,6 +36,7 @@ export function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route
                 path="/app/*"
                 element={

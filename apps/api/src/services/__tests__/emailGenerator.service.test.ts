@@ -147,7 +147,7 @@ describe('Email Personalization Engine & Safety Guardrails (Unit Tests)', () => 
   it('strictly blocks founder addresses and arbitrary recipient overrides', () => {
     expect(() =>
       enforceSelfOnlyRecipient({
-        authenticatedUserTestEmail: 'me@example.in',
+        authenticatedUserEmail: 'me@example.in',
         requestedRecipient: 'karan@composio.dev',
         founderKnownEmails: ['karan@composio.dev'],
       }),
@@ -155,7 +155,7 @@ describe('Email Personalization Engine & Safety Guardrails (Unit Tests)', () => 
 
     expect(() =>
       enforceSelfOnlyRecipient({
-        authenticatedUserTestEmail: 'me@example.in',
+        authenticatedUserEmail: 'me@example.in',
         requestedRecipient: 'random-other@gmail.com',
         founderKnownEmails: ['karan@composio.dev'],
       }),
@@ -163,7 +163,7 @@ describe('Email Personalization Engine & Safety Guardrails (Unit Tests)', () => 
 
     expect(
       enforceSelfOnlyRecipient({
-        authenticatedUserTestEmail: 'me@example.in',
+        authenticatedUserEmail: 'me@example.in',
         requestedRecipient: 'ME@example.in',
         founderKnownEmails: ['karan@composio.dev'],
       }),

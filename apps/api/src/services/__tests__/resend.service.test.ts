@@ -39,7 +39,7 @@ const POPULATED_SMTP_CONFIG: SmtpRuntimeConfig = {
 };
 
 const BASE_PARAMS = {
-  authenticatedUserTestEmail: 'candidate@gmail.com',
+  authenticatedUserEmail: 'candidate@gmail.com',
   founderKnownEmails: ['founder@startup.in'],
   founderName: 'Founder Name',
   startupName: 'ExampleStartup',
@@ -296,6 +296,10 @@ describe('resend.service & primary Resend delivery abstraction (mocked, zero quo
       });
       expect(reg.status).toBe(201);
       const token = reg.body.token as string;
+      await prisma.user.update({
+        where: { email: testEmail },
+        data: { emailVerifiedAt: new Date() },
+      });
 
       const foundersRes = await request(app)
         .get('/api/founders?limit=1')

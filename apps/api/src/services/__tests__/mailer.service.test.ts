@@ -22,7 +22,7 @@ const BASE_SMTP_CONFIG: SmtpRuntimeConfig = {
 };
 
 const BASE_PARAMS = {
-  authenticatedUserTestEmail: 'candidate@example.test',
+  authenticatedUserEmail: 'candidate@example.test',
   founderKnownEmails: ['founder@startup.in'],
   founderName: 'Founder Name',
   startupName: 'ExampleStartup',
@@ -34,14 +34,14 @@ describe('mailer.service safe test-send and SMTP hardening', () => {
   it('enforces self-only recipient and blocks founder or arbitrary overrides', () => {
     expect(
       enforceSelfOnlyRecipient({
-        authenticatedUserTestEmail: 'Candidate@Example.Test',
+        authenticatedUserEmail: 'Candidate@Example.Test',
         founderKnownEmails: ['founder@startup.in'],
       }),
     ).toBe('candidate@example.test');
 
     expect(() =>
       enforceSelfOnlyRecipient({
-        authenticatedUserTestEmail: 'candidate@example.test',
+        authenticatedUserEmail: 'candidate@example.test',
         requestedRecipient: 'founder@startup.in',
         founderKnownEmails: ['founder@startup.in'],
       }),
@@ -49,7 +49,15 @@ describe('mailer.service safe test-send and SMTP hardening', () => {
 
     expect(() =>
       enforceSelfOnlyRecipient({
-        authenticatedUserTestEmail: 'candidate@example.test',
+        authenticatedUserEmail: 'founder@startup.in',
+        requestedRecipient: 'founder@startup.in',
+        founderKnownEmails: ['founder@startup.in'],
+      }),
+    ).toThrow(/disabled/i);
+
+    expect(() =>
+      enforceSelfOnlyRecipient({
+        authenticatedUserEmail: 'candidate@example.test',
         requestedRecipient: 'other@person.dev',
         founderKnownEmails: ['founder@startup.in'],
       }),

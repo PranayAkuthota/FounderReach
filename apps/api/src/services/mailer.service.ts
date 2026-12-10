@@ -11,7 +11,7 @@ import {
 } from './resend.service.js';
 
 export interface SafeSendParams {
-  authenticatedUserTestEmail: string;
+  authenticatedUserEmail: string;
   requestedRecipient?: string;
   founderKnownEmails: string[];
   founderName: string;
@@ -225,27 +225,36 @@ export function classifySmtpError(err: unknown, config: SmtpRuntimeConfig): AppE
  * Enforces non-negotiable assignment guardrail:
  * - Never sends to real founders.
  * - Never allows arbitrary recipient overrides.
- * - Routes test sends strictly to authenticated user's own testEmail.
+ * - Routes test sends strictly to the authenticated user's own account email (user.email).
  */
 export function enforceSelfOnlyRecipient(params: {
-  authenticatedUserTestEmail: string;
+  authenticatedUserEmail: string;
   requestedRecipient?: string;
   founderKnownEmails: string[];
 }): string {
-  const selfEmail = params.authenticatedUserTestEmail.trim().toLowerCase();
+  const selfEmail = params.authenticatedUserEmail.trim().toLowerCase();
   if (!selfEmail) {
-    throw new AppError('User test email address is not configured', 400, 'TEST_EMAIL_MISSING');
+    throw new AppError('Authenticated user email address is missing', 400, 'ACCOUNT_EMAIL_MISSING');
+  }
+
+  const normalizedFounderEmails = new Set(
+    params.founderKnownEmails.map((fe) => fe.trim().toLowerCase()).filter(Boolean),
+  );
+
+  if (normalizedFounderEmails.has(selfEmail)) {
+    throw new AppError(
+      'Sending emails to real founders is strictly disabled during this assignment. Accounts matching known founder contact addresses cannot receive test emails.',
+      403,
+      'FOUNDER_RECIPIENT_BLOCKED',
+    );
   }
 
   if (params.requestedRecipient !== undefined) {
     const requested = params.requestedRecipient.trim().toLowerCase();
-    const isFounderAddress = params.founderKnownEmails.some(
-      (fe) => fe.trim().toLowerCase() === requested,
-    );
 
-    if (isFounderAddress && requested !== selfEmail) {
+    if (normalizedFounderEmails.has(requested)) {
       throw new AppError(
-        'Sending emails to real founders is strictly disabled during this assignment. Test sends are allowed only to your own address.',
+        'Sending emails to real founders is strictly disabled during this assignment. Test sends are allowed only to your authenticated account email.',
         403,
         'FOUNDER_RECIPIENT_BLOCKED',
       );
@@ -253,7 +262,7 @@ export function enforceSelfOnlyRecipient(params: {
 
     if (requested !== selfEmail) {
       throw new AppError(
-        `Recipient override blocked by safe test-send mode. Test emails may only be sent to your own verified address (${selfEmail}).`,
+        `Recipient override blocked by safe test-send mode. Test emails may only be sent to your authenticated account email (${selfEmail}).`,
         403,
         'RECIPIENT_BLOCKED_BY_SAFE_MODE',
       );
@@ -312,7 +321,7 @@ export async function sendSafeTestEmail(
   options: SendSafeTestEmailOptions = {},
 ): Promise<SafeSendResult> {
   const recipientEmail = enforceSelfOnlyRecipient({
-    authenticatedUserTestEmail: params.authenticatedUserTestEmail,
+    authenticatedUserEmail: params.authenticatedUserEmail,
     requestedRecipient: params.requestedRecipient,
     founderKnownEmails: params.founderKnownEmails,
   });

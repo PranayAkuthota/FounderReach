@@ -27,9 +27,11 @@ Render Free web services block outbound SMTP ports (`25`, `465`, `587`), causing
    - `RESEND_FROM_EMAIL=outreach@yourdomain.com` *(verified Resend sender)*
    - `RESEND_FROM_NAME=FounderReach Test Send`
    - `RESEND_TIMEOUT_MS=12000` *(optional; defaults to 12000 ms)*
+   - `APP_BASE_URL=https://<your-app>.vercel.app` *(recommended; used in account email-verification links — falls back to the first `CORS_ORIGIN` entry if omitted)*
    - `SAFE_TEST_SEND_ONLY=true` *(mandatory)*
-4. Remove or leave blank any legacy `SMTP_*` keys unless intentionally using SMTP on a paid host. When neither Resend nor SMTP is configured, FounderReach records explicit `LOCAL_PREVIEW` receipts (`No External Email Sent`).
-5. **Delivery Semantics:** When **Send Test Email to Myself** succeeds with Resend, Resend has accepted the email via API (`deliveryStatus: ACCEPTED_BY_PROVIDER`) and saved the Resend message ID in `EmailActivity`; final inbox placement still depends on domain DNS reputation and recipient mail server policies.
+4. Remove or leave blank any legacy `SMTP_*` keys unless intentionally using SMTP on a paid host. When neither Resend nor SMTP is configured locally, FounderReach records explicit `LOCAL_PREVIEW` receipts (`No External Email Sent`). Note: in `production`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are required to send account email-verification links.
+5. **Account Email Ownership Verification:** Before any signed-in user can use **Send Test Email to Myself**, they must click **Verify Email** in Email Studio (or Settings) and open the 30-minute one-time verification link delivered via Resend to their authenticated account email (`POST /api/auth/send-verification` → `POST /api/auth/verify-email`).
+6. **Delivery Semantics:** When **Send Test Email to Myself** succeeds with Resend, Resend has accepted the email via API (`deliveryStatus: ACCEPTED_BY_PROVIDER`) and saved the Resend message ID in `EmailActivity`; final inbox placement still depends on domain DNS reputation and recipient mail server policies.
 
 ---
 

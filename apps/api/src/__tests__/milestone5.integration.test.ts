@@ -24,6 +24,10 @@ describe('Milestone 5 — Real PostgreSQL Outreach Pipeline, Dashboard & Setting
       password: 'Password123!',
     });
     tokenA = regA.body.token as string;
+    await prisma.user.update({
+      where: { email: 'm5-user-a@example.in' },
+      data: { emailVerifiedAt: new Date() },
+    });
 
     await request(app)
       .put('/api/profile')
@@ -177,6 +181,8 @@ describe('Milestone 5 — Real PostgreSQL Outreach Pipeline, Dashboard & Setting
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.settings.account.fullName).toBe('Milestone Five Updated');
     expect(patchRes.body.settings.account.testEmail).toBe('m5-custom-self@example.in');
+    // Self-only recipient guardrail remains strictly locked to authenticated account email
+    expect(patchRes.body.settings.safety.selfOnlyRecipient).toBe('m5-user-a@example.in');
   });
 });
 

@@ -25,7 +25,14 @@ export async function getSettings(userId: string): Promise<SettingsDTO> {
   const [user, profile, ollamaReachable] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, fullName: true, testEmail: true, createdAt: true },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        testEmail: true,
+        emailVerifiedAt: true,
+        createdAt: true,
+      },
     }),
     prisma.candidateProfile.findUnique({
       where: { userId },
@@ -44,6 +51,8 @@ export async function getSettings(userId: string): Promise<SettingsDTO> {
       email: user.email,
       fullName: user.fullName,
       testEmail: user.testEmail,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      emailVerifiedAt: user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null,
       createdAt: user.createdAt.toISOString(),
     },
     profileSummary: {
@@ -56,7 +65,7 @@ export async function getSettings(userId: string): Promise<SettingsDTO> {
     },
     safety: {
       safeTestSendOnly: env.SAFE_TEST_SEND_ONLY,
-      selfOnlyRecipient: user.testEmail,
+      selfOnlyRecipient: user.email,
     },
     smtp: {
       configured: isSmtpConfigured(),
@@ -91,7 +100,7 @@ export async function updateSettings(
   await prisma.user.update({
     where: { id: userId },
     data: {
-      testEmail: input.testEmail,
+      ...(input.testEmail !== undefined ? { testEmail: input.testEmail } : {}),
       ...(input.fullName !== undefined ? { fullName: input.fullName } : {}),
     },
   });

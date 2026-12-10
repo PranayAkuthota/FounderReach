@@ -598,7 +598,7 @@ export async function testSendEmailDraft(
     const [user, draft] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
-        select: { id: true, email: true, testEmail: true },
+        select: { id: true, email: true, emailVerifiedAt: true },
       }),
       prisma.emailDraft.findFirst({
         where: { id: draftId, userId },
@@ -616,9 +616,51 @@ export async function testSendEmailDraft(
     if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
     if (!draft) throw new AppError('Email draft not found', 404, 'DRAFT_NOT_FOUND');
 
-    const founderEmails = draft.founder.contacts
-      .map((c) => c.email)
-      .filter((e): e is string => Boolean(e));
+    const candidateEmailsToCheck = Array.from(
+      new Set(
+        [user.email, input.recipientEmail]
+          .filter((value): value is string => Boolean(value && value.trim()))
+          .map((value) => value.trim()),
+      ),
+    );
+
+    const matchingFounderContacts =
+      candidateEmailsToCheck.length > 0
+        ? await prisma.founderContact.findMany({
+            where: {
+              OR: candidateEmailsToCheck.map((email) => ({
+                email: { equals: email, mode: 'insensitive' },
+              })),
+            },
+            select: { email: true },
+          })
+        : [];
+
+    const founderEmails = Array.from(
+      new Set(
+        [
+          ...draft.founder.contacts.map((c) => c.email),
+          ...matchingFounderContacts.map((c) => c.email),
+        ].filter((e): e is string => Boolean(e)),
+      ),
+    );
+
+    const normalizedUserEmail = user.email.trim().toLowerCase();
+    if (founderEmails.some((fe) => fe.trim().toLowerCase() === normalizedUserEmail)) {
+      throw new AppError(
+        'Sending emails to real founders is strictly disabled during this assignment. Accounts matching known founder contact addresses cannot receive test emails.',
+        403,
+        'FOUNDER_RECIPIENT_BLOCKED',
+      );
+    }
+
+    if (!user.emailVerifiedAt) {
+      throw new AppError(
+        'Verify ownership of your account email before sending test emails. Use "Verify Email" in Email Studio or Settings first.',
+        403,
+        'EMAIL_NOT_VERIFIED',
+      );
+    }
 
     const idempotencyKey =
       input.idempotencyKey ??
@@ -647,7 +689,7 @@ export async function testSendEmailDraft(
     }
 
     const sendResult = await sendSafeTestEmail({
-      authenticatedUserTestEmail: user.testEmail || user.email,
+      authenticatedUserEmail: user.email,
       requestedRecipient: input.recipientEmail,
       founderKnownEmails: founderEmails,
       founderName: draft.founder.fullName,

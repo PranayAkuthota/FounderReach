@@ -240,7 +240,25 @@ export interface AuthUser {
   email: string;
   fullName: string;
   testEmail: string;
+  emailVerified: boolean;
+  emailVerifiedAt: string | null;
   createdAt: string;
+}
+
+export const VerifyEmailSchema = z.object({
+  token: z.string().trim().min(16, 'Verification token is required').max(256),
+});
+export type VerifyEmailInput = z.infer<typeof VerifyEmailSchema>;
+
+export interface SendVerificationResponse {
+  sent: boolean;
+  alreadyVerified?: boolean;
+  transportMode: 'RESEND' | 'LOCAL_PREVIEW' | 'NONE';
+  email: string;
+  expiresAt: string | null;
+  messageId?: string | null;
+  deliveryStatus?: string;
+  summary: string;
 }
 
 export interface CandidateProfileDTO {
@@ -756,7 +774,7 @@ export type UpdateOutreachInput = z.infer<typeof UpdateOutreachSchema>;
 
 export const UpdateSettingsSchema = z.object({
   fullName: z.string().trim().min(2).max(120).optional(),
-  testEmail: z.string().trim().email('Enter a valid test email address').toLowerCase(),
+  testEmail: z.string().trim().email('Enter a valid test email address').toLowerCase().optional(),
 });
 export type UpdateSettingsInput = z.infer<typeof UpdateSettingsSchema>;
 

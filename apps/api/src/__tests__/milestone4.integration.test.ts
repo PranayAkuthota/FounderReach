@@ -154,6 +154,20 @@ describe('Milestone 4 — Real PostgreSQL Email Studio & Safe Test-Send Integrat
       });
     const draftId = genRes.body.draft.id as string;
 
+    // Unverified account MUST be blocked with 403 EMAIL_NOT_VERIFIED before test sending
+    const unverifiedSend = await request(app)
+      .post(`/api/emails/${draftId}/test-send`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({});
+    expect(unverifiedSend.status).toBe(403);
+    expect(unverifiedSend.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+
+    // Mark User A & User B verified for subsequent delivery/isolation assertions
+    await prisma.user.updateMany({
+      where: { email: { in: ['m4-user-a@example.in', 'm4-user-b@example.in'] } },
+      data: { emailVerifiedAt: new Date() },
+    });
+
     // Attempting to send to the real founder email MUST return 403
     const founderSend = await request(app)
       .post(`/api/emails/${draftId}/test-send`)
@@ -190,6 +204,69 @@ describe('Milestone 4 — Real PostgreSQL Email Studio & Safe Test-Send Integrat
       .delete(`/api/emails/${draftId}`)
       .set('Authorization', `Bearer ${tokenA}`);
     expect(delRes.status).toBe(200);
+  });
+
+  it('routes test sends strictly to each authenticated user account email regardless of DB testEmail or override attempts', async () => {
+    // Even if User A's database testEmail was modified to another address, test-send MUST use user.email
+    await prisma.user.update({
+      where: { email: 'm4-user-a@example.in' },
+      data: { testEmail: 'stale-alias@example.in' },
+    });
+
+    const genA = await request(app)
+      .post('/api/emails/generate')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        founderId,
+        purpose: 'INTERNSHIP',
+        tone: 'CONCISE_DIRECT',
+        length: 'SHORT',
+        useLocalAi: false,
+      });
+    const draftA = genA.body.draft.id as string;
+
+    const genB = await request(app)
+      .post('/api/emails/generate')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({
+        founderId,
+        purpose: 'GENERAL_INTRO',
+        tone: 'CONCISE_DIRECT',
+        length: 'SHORT',
+        useLocalAi: false,
+      });
+    const draftB = genB.body.draft.id as string;
+
+    // Attempting to send to the stale testEmail override is rejected
+    const staleOverride = await request(app)
+      .post(`/api/emails/${draftA}/test-send`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ recipientEmail: 'stale-alias@example.in' });
+    expect(staleOverride.status).toBe(403);
+    expect(staleOverride.body.error.code).toBe('RECIPIENT_BLOCKED_BY_SAFE_MODE');
+
+    // User A sending test email routes strictly to m4-user-a@example.in
+    const sendA = await request(app)
+      .post(`/api/emails/${draftA}/test-send`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({});
+    expect(sendA.status).toBe(200);
+    expect(sendA.body.testSend.recipientEmail).toBe('m4-user-a@example.in');
+
+    // User B sending test email routes strictly to m4-user-b@example.in (never User A or founder)
+    const crossOverrideB = await request(app)
+      .post(`/api/emails/${draftB}/test-send`)
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ recipientEmail: 'm4-user-a@example.in' });
+    expect(crossOverrideB.status).toBe(403);
+    expect(crossOverrideB.body.error.code).toBe('RECIPIENT_BLOCKED_BY_SAFE_MODE');
+
+    const sendB = await request(app)
+      .post(`/api/emails/${draftB}/test-send`)
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({});
+    expect(sendB.status).toBe(200);
+    expect(sendB.body.testSend.recipientEmail).toBe('m4-user-b@example.in');
   });
 });
 

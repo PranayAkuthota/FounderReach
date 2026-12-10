@@ -89,7 +89,6 @@ const SUGGESTED_ROLES = [
 
 interface FormState {
   fullName: string;
-  testEmail: string;
   phone: string;
   currentLocation: string;
   college: string;
@@ -135,7 +134,6 @@ function profileToForm(p: CandidateProfileDTO): FormState {
 
   return {
     fullName: p.fullName ?? '',
-    testEmail: p.testEmail ?? p.email,
     phone: p.phone ?? '',
     currentLocation: p.currentLocation ?? '',
     college: p.college ?? education[0]?.institution ?? '',
@@ -311,7 +309,6 @@ export function ProfilePage() {
 
     return {
       fullName: form.fullName.trim(),
-      testEmail: form.testEmail.trim(),
       phone: form.phone.trim() || null,
       currentLocation: form.currentLocation.trim() || null,
       college: primaryEdu?.institution || form.college.trim() || null,
@@ -619,7 +616,9 @@ export function ProfilePage() {
               <User className="h-4 w-4 text-primary" />
               Identity &amp; Contact
             </CardTitle>
-            <CardDescription>Your core contact details and safe test-send address.</CardDescription>
+            <CardDescription>
+              Your core contact details and locked account email.
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -629,19 +628,11 @@ export function ProfilePage() {
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
             />
             <Input
-              label="Account email"
+              label="Account email (Test-Send Recipient)"
               type="email"
               value={profile.email}
               disabled
-              hint="Primary login email"
-            />
-            <Input
-              label="Safe test-send email"
-              type="email"
-              required
-              value={form.testEmail}
-              onChange={(e) => setForm({ ...form, testEmail: e.target.value })}
-              hint="Test cold emails route strictly to this address"
+              hint="Primary login email & locked recipient for all self-only test emails"
             />
             <Input
               label="Phone (optional)"

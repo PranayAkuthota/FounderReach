@@ -28,6 +28,7 @@ import {
   type EmailPurpose,
   type EmailTone,
   type FounderDetailDTO,
+  type SendVerificationResponse,
 } from '@founderreach/shared';
 import { apiRequest, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
@@ -45,7 +46,7 @@ export function EmailStudioPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { toast } = useToast();
 
   const founderIdParam = searchParams.get('founderId');
@@ -70,11 +71,16 @@ export function EmailStudioPage() {
   const [isSendingTest, setIsSendingTest] = React.useState(false);
   const [sendError, setSendError] = React.useState<string | null>(null);
   const sendingTestRef = React.useRef(false);
+  const [verificationSentInfo, setVerificationSentInfo] =
+    React.useState<SendVerificationResponse | null>(null);
+  const [isRefreshingVerification, setIsRefreshingVerification] = React.useState(false);
   const [lastTestReceipt, setLastTestReceipt] = React.useState<{
     summary: string;
     transportMode: string;
     recipientEmail: string;
   } | null>(null);
+
+  const isEmailVerified = Boolean(user?.emailVerified);
 
   React.useEffect(() => {
     if (routeDraftId) setActiveDraftId(routeDraftId);
@@ -252,8 +258,62 @@ export function EmailStudioPage() {
       }),
   });
 
+  const sendVerificationMutation = useMutation({
+    mutationFn: () =>
+      apiRequest<SendVerificationResponse>('/auth/send-verification', {
+        method: 'POST',
+      }),
+    onSuccess: (res) => {
+      if (res.alreadyVerified) {
+        void refreshUser();
+        toast({
+          title: 'Account email verified',
+          description: res.summary,
+          variant: 'success',
+        });
+        return;
+      }
+      setVerificationSentInfo(res);
+      toast({
+        title:
+          res.transportMode === 'RESEND'
+            ? `Verification link sent to ${res.email}`
+            : 'Verification token updated (local preview)',
+        description: res.summary,
+        variant: res.transportMode === 'RESEND' ? 'success' : 'default',
+      });
+    },
+    onError: (err) => {
+      toast({
+        title: 'Verification email failed',
+        description: err instanceof ApiError ? err.message : 'Unable to send verification email.',
+        variant: 'error',
+      });
+    },
+  });
+
+  async function handleRefreshVerificationStatus() {
+    setIsRefreshingVerification(true);
+    try {
+      await refreshUser();
+    } finally {
+      setIsRefreshingVerification(false);
+    }
+  }
+
   async function handleTestSend() {
     if (!activeDraft || sendingTestRef.current) return;
+    if (!isEmailVerified) {
+      const msg =
+        'Verify ownership of your account email before sending test emails. Click "Verify Email" above first.';
+      setSendError(msg);
+      toast({
+        title: 'Email verification required',
+        description: msg,
+        variant: 'error',
+      });
+      return;
+    }
     sendingTestRef.current = true;
     setIsSendingTest(true);
     setSendError(null);
@@ -290,6 +350,9 @@ export function EmailStudioPage() {
         err instanceof ApiError
           ? err.message
           : 'Unable to send test email. Check your email provider configuration.';
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        void refreshUser();
+      }
       setSendError(msg);
       toast({
         title: 'Test send failed',
@@ -384,18 +447,82 @@ export function EmailStudioPage() {
 
       {/* Non-negotiable Safe Mode Banner */}
       <div className="flex flex-col justify-between gap-2 rounded-lg border border-primary/25 bg-accent/40 px-4 py-3 text-xs sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
           <span>
             <strong>Safe Assignment Mode Active:</strong> Real founders are never emailed. Test
-            sends are locked strictly to your test address:{' '}
-            <span className="font-mono font-semibold">{user?.testEmail}</span>
+            sends are locked strictly to your authenticated account email:{' '}
+            <span className="font-mono font-semibold">{user?.email}</span>
           </span>
+          {isEmailVerified ? (
+            <Badge variant="success">
+              <CheckCircle2 className="h-3 w-3" />
+              Verified Email
+            </Badge>
+          ) : (
+            <Badge variant="warning">Verification Required</Badge>
+          )}
         </div>
-        <Link to="/app/profile" className="shrink-0 font-medium text-primary hover:underline">
-          Change test email →
+        <Link to="/app/settings" className="shrink-0 font-medium text-primary hover:underline">
+          Account settings →
         </Link>
       </div>
+
+      {/* Account Email Ownership Verification Notice */}
+      {!isEmailVerified ? (
+        <div className="flex flex-col justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div className="space-y-1">
+              <p className="font-semibold">
+                Verify your account email ({user?.email}) before sending test emails
+              </p>
+              <p className="text-amber-900">
+                To prevent unverified self-sends, test emails are disabled until you confirm
+                ownership of <span className="font-mono font-semibold">{user?.email}</span> via a
+                one-time 30-minute verification link.
+              </p>
+              {verificationSentInfo && (
+                <p className="rounded border border-amber-300/70 bg-white/70 px-2.5 py-1.5 font-medium text-amber-950">
+                  {verificationSentInfo.summary}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              loading={sendVerificationMutation.isPending}
+              onClick={() => sendVerificationMutation.mutate()}
+            >
+              <Mail className="h-3.5 w-3.5" />
+              {verificationSentInfo ? 'Resend Verification Email' : 'Verify Email'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={isRefreshingVerification}
+              onClick={() => void handleRefreshVerificationStatus()}
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Status
+            </Button>
+          </div>
+        </div>
+      ) : (
+        verificationSentInfo && (
+          <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-950">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              <strong>Email ownership confirmed:</strong>{' '}
+              <span className="font-mono font-semibold">{user?.email}</span> is verified and ready
+              to receive self-only test emails.
+            </span>
+          </div>
+        )
+      )}
 
       {studioTab === 'history' ? (
         <Card>
@@ -819,8 +946,10 @@ export function EmailStudioPage() {
                         <div className="border-b border-border pb-3 text-xs">
                           <p>
                             <span className="text-muted-foreground">Test Recipient:</span>{' '}
-                            <span className="font-mono font-medium">{user?.testEmail}</span>{' '}
-                            <span className="text-muted-foreground">(Self-Only Safe Mode)</span>
+                            <span className="font-mono font-medium">{user?.email}</span>{' '}
+                            <span className="text-muted-foreground">
+                              (Authenticated Account — Self-Only Safe Mode)
+                            </span>
                           </p>
                           <p className="mt-1">
                             <span className="text-muted-foreground">Subject:</span>{' '}
@@ -923,7 +1052,12 @@ export function EmailStudioPage() {
                           type="button"
                           size="sm"
                           loading={isSendingTest || testSendMutation.isPending}
-                          disabled={isSendingTest || testSendMutation.isPending}
+                          disabled={!isEmailVerified || isSendingTest || testSendMutation.isPending}
+                          title={
+                            !isEmailVerified
+                              ? 'Verify your account email before sending test emails'
+                              : undefined
+                          }
                           onClick={() => void handleTestSend()}
                         >
                           <Send className="h-3.5 w-3.5" />
@@ -933,6 +1067,12 @@ export function EmailStudioPage() {
                         </Button>
                       </div>
                     </div>
+                    {!isEmailVerified && (
+                      <p className="text-right text-[11px] text-amber-800">
+                        Verify <span className="font-mono">{user?.email}</span> above to unlock self-only
+                        test sending.
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
 
