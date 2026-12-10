@@ -87,7 +87,8 @@ export function EmailStudioPage() {
   }, [routeDraftId]);
 
   const draftsQuery = useQuery({
-    queryKey: ['email-drafts', { listSearch, listStatus }],
+    queryKey: ['email-drafts', user?.id, { listSearch, listStatus }],
+    enabled: Boolean(user?.id),
     queryFn: () => {
       const params = new URLSearchParams();
       if (listSearch.trim()) params.set('q', listSearch.trim());
@@ -97,8 +98,8 @@ export function EmailStudioPage() {
   });
 
   const targetFounderQuery = useQuery({
-    queryKey: ['founder-detail', founderIdParam],
-    enabled: Boolean(founderIdParam),
+    queryKey: ['founder-detail', user?.id, founderIdParam],
+    enabled: Boolean(user?.id && founderIdParam),
     queryFn: () => apiRequest<{ founder: FounderDetailDTO }>(`/founders/${founderIdParam}`),
   });
 

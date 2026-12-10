@@ -21,6 +21,7 @@ import {
 } from '@founderreach/shared';
 import { apiRequest, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
+import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -68,6 +69,7 @@ function getHonestStageLabel(item: OutreachItemDTO): string {
 
 export function OutreachPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [viewMode, setViewMode] = React.useState<'table' | 'kanban'>('table');
@@ -90,7 +92,8 @@ export function OutreachPage() {
   }, [q]);
 
   const outreachQuery = useQuery({
-    queryKey: ['outreach', { debouncedQ, stageFilter, sort }],
+    queryKey: ['outreach', user?.id, { debouncedQ, stageFilter, sort }],
+    enabled: Boolean(user?.id),
     queryFn: () => {
       const params = new URLSearchParams();
       if (debouncedQ) params.set('q', debouncedQ);

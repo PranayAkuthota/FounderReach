@@ -23,7 +23,8 @@ import { EmptyState, Skeleton } from '@/components/ui/Skeleton';
 export function DashboardPage() {
   const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['dashboard-summary'],
+    queryKey: ['dashboard-summary', user?.id],
+    enabled: Boolean(user?.id),
     queryFn: () => apiRequest<{ summary: DashboardSummaryDTO }>('/dashboard/summary'),
   });
 

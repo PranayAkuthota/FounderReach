@@ -23,11 +23,12 @@ import { useToast } from '@/components/ui/Toast';
 export function SettingsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { logout, refreshUser } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const { toast } = useToast();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['settings'],
+    queryKey: ['settings', user?.id],
+    enabled: Boolean(user?.id),
     queryFn: () => apiRequest<{ settings: SettingsDTO }>('/settings'),
   });
 

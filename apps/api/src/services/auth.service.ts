@@ -128,7 +128,7 @@ export async function registerUser(input: RegisterInput): Promise<{ token: strin
     await tx.candidateProfile.create({
       data: {
         userId: user.id,
-        completenessScore: 15,
+        completenessScore: 10,
       },
     });
 

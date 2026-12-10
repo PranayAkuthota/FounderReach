@@ -163,9 +163,10 @@ function profileToForm(p: CandidateProfileDTO): FormState {
 export function ProfilePage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const loadedUserIdRef = React.useRef<string | null>(null);
 
   const [form, setForm] = React.useState<FormState | null>(null);
   const [extractionReview, setExtractionReview] = React.useState<ResumeExtractionResult | null>(null);
@@ -174,15 +175,33 @@ export function ProfilePage() {
   const [saveError, setSaveError] = React.useState<string | null>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['candidate-profile'],
+    queryKey: ['candidate-profile', user?.id],
+    enabled: Boolean(user?.id),
     queryFn: () => apiRequest<ProfileResponse>('/profile'),
   });
 
   React.useEffect(() => {
-    if (data?.profile && form === null) {
+    const activeUserId = user?.id ?? null;
+    if (!activeUserId) {
+      loadedUserIdRef.current = null;
+      setForm(null);
+      setExtractionReview(null);
+      return;
+    }
+
+    if (loadedUserIdRef.current && loadedUserIdRef.current !== activeUserId) {
+      loadedUserIdRef.current = null;
+      setForm(null);
+      setExtractionReview(null);
+      setUploadError(null);
+      setSaveError(null);
+    }
+
+    if (data?.profile && data.profile.userId === activeUserId && (form === null || loadedUserIdRef.current !== activeUserId)) {
+      loadedUserIdRef.current = activeUserId;
       setForm(profileToForm(data.profile));
     }
-  }, [data, form]);
+  }, [data, form, user?.id]);
 
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {

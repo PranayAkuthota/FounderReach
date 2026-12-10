@@ -18,6 +18,7 @@ import {
 import type { FounderContactDTO, FounderDetailDTO } from '@founderreach/shared';
 import { apiRequest, ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
+import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, ConfidenceBadge, ContactConfidenceBadge } from '@/components/ui/Badge';
@@ -27,11 +28,12 @@ import { useToast } from '@/components/ui/Toast';
 export function FounderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['founder-detail', id],
-    enabled: Boolean(id),
+    queryKey: ['founder-detail', user?.id, id],
+    enabled: Boolean(user?.id && id),
     queryFn: () => apiRequest<{ founder: FounderDetailDTO }>(`/founders/${id}`),
   });
 

@@ -28,6 +28,7 @@ import {
   type StartupStage,
 } from '@founderreach/shared';
 import { apiRequest, ApiError } from '@/lib/api';
+import { useAuth } from '@/features/auth/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, ContactConfidenceBadge } from '@/components/ui/Badge';
@@ -43,6 +44,7 @@ const CATEGORY_VARIANT: Record<MatchCategory, 'success' | 'primary' | 'warning' 
 
 export function ForYouPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [q, setQ] = React.useState('');
@@ -66,7 +68,8 @@ export function ForYouPage() {
   }, [q]);
 
   const profileQuery = useQuery({
-    queryKey: ['candidate-profile'],
+    queryKey: ['candidate-profile', user?.id],
+    enabled: Boolean(user?.id),
     queryFn: () => apiRequest<{ profile: CandidateProfileDTO }>('/profile'),
   });
 
@@ -76,15 +79,18 @@ export function ForYouPage() {
   });
 
   const matchStatsQuery = useQuery({
-    queryKey: ['match-stats'],
+    queryKey: ['match-stats', user?.id],
+    enabled: Boolean(user?.id),
     queryFn: () => apiRequest<{ stats: MatchStatsDTO }>('/matches/stats'),
   });
 
   const matchesQuery = useQuery({
     queryKey: [
       'matches',
+      user?.id,
       { debouncedQ, sector, location, stage, role, category, savedOnly, sort, page },
     ],
+    enabled: Boolean(user?.id),
     queryFn: () => {
       const params = new URLSearchParams();
       if (debouncedQ) params.set('q', debouncedQ);
