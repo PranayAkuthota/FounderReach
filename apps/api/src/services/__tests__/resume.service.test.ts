@@ -344,4 +344,167 @@ APIs & Data: RESTful APIs, REST APIs, GraphQL, PostgreSQL, MySQL, Java, JavaScri
     expect(res.fieldEvidence.skills).toContain('React.js -> React');
     expect(res.fieldEvidence.skills).toContain('RESTful APIs -> REST APIs');
   });
+
+  it('extracts all 3 projects when only the first has a link/dash and subsequent projects use colons, standalone titles, or separate link sublines', () => {
+    const sample = `
+Kavya Sharma
+kavya@example.dev | Bengaluru
+
+TECHNICAL PROJECTS
+PulsePay — Real-time UPI Split Engine\thttps://github.com/kavyadev/pulsepay
+• Built webhook retry workers and idempotent payment ledgers in TypeScript.
+Tech Stack: TypeScript, Node.js, PostgreSQL, Redis
+
+TraceLite: Distributed Log Aggregator & Search Index
+• Engineered streaming ingestion pipelines handling 5k events per second.
+Technologies Used: Go, Kafka, ClickHouse, Docker
+Live Demo: https://tracelite.vercel.app
+
+SchemaGuard
+Automated zero-downtime PostgreSQL migration verifier for pull requests.
+• Validates lock timeouts and backward-compatible column changes in CI.
+Built with: Node.js, PostgreSQL, GitHub Actions
+
+CERTIFICATIONS
+AWS Certified Cloud Practitioner (2025)
+`;
+
+    const res = extractResumeDeterministically(sample);
+
+    expect(res.extracted.projects).toHaveLength(3);
+    expect(res.extracted.projects.map((p) => p.name)).toEqual([
+      'PulsePay',
+      'TraceLite',
+      'SchemaGuard',
+    ]);
+
+    expect(res.extracted.projects[0]?.description).toBe('Real-time UPI Split Engine');
+    expect(res.extracted.projects[0]?.url).toBe('https://github.com/kavyadev/pulsepay');
+    expect(res.extracted.projects[0]?.techStack).toEqual(
+      expect.arrayContaining(['TypeScript', 'Node.js', 'PostgreSQL', 'Redis']),
+    );
+    expect(res.extracted.projects[0]?.highlights).toEqual([
+      'Built webhook retry workers and idempotent payment ledgers in TypeScript.',
+    ]);
+
+    expect(res.extracted.projects[1]?.description).toBe('Distributed Log Aggregator & Search Index');
+    expect(res.extracted.projects[1]?.url).toBe('https://tracelite.vercel.app');
+    expect(res.extracted.projects[1]?.techStack).toEqual(
+      expect.arrayContaining(['Go', 'Kafka', 'ClickHouse', 'Docker']),
+    );
+    expect(res.extracted.projects[1]?.highlights).toEqual([
+      'Engineered streaming ingestion pipelines handling 5k events per second.',
+    ]);
+
+    expect(res.extracted.projects[2]?.description).toContain(
+      'Automated zero-downtime PostgreSQL migration verifier',
+    );
+    expect(res.extracted.projects[2]?.url).toBe('');
+    expect(res.extracted.projects[2]?.techStack).toEqual(
+      expect.arrayContaining(['Node.js', 'PostgreSQL', 'GitHub Actions']),
+    );
+    // Trailing Certifications section must not bleed into SchemaGuard highlights or become a project
+    expect(res.extracted.projects[2]?.highlights?.join(' ')).not.toContain('AWS Certified');
+  });
+
+  it('extracts numbered and parenthesized projects of arbitrary count without treating internships or education as projects', () => {
+    const sample = `
+Devansh Rao
+devansh@example.com
+
+EDUCATION
+IIIT Hyderabad
+B.Tech in Computer Science, 2022 - 2026
+
+EXPERIENCE
+Nimbus Labs | May 2025 - Jul 2025
+Backend Engineering Intern
+• Reduced API p99 latency by 40% via Redis read-through caching.
+
+PROJECTS
+1. VaultSync (TypeScript, Express.js, MongoDB)
+Encrypted environment variable syncing CLI for small engineering teams.
+• Implemented end-to-end key wrapping before cloud persistence.
+GitHub: https://github.com/devanshrao/vaultsync
+
+2. FlowBench (Python, FastAPI, PostgreSQL)
+• Built automated API benchmark runner with regression threshold alerts.
+
+3. EdgeCache (Go, Redis, Docker)
+• Designed LRU cache proxy with health-checked upstream pooling.
+
+4. QueryLens (React, Node.js, GraphQL)
+• Created interactive GraphQL query complexity visualizer.
+`;
+
+    const res = extractResumeDeterministically(sample);
+
+    expect(res.extracted.education).toHaveLength(1);
+    expect(res.extracted.pastCompanies).toHaveLength(1);
+    expect(res.extracted.pastCompanies[0]?.company).toBe('Nimbus Labs');
+
+    // Should extract all 4 distinct projects (not limited to 1 or hardcoded at 3)
+    expect(res.extracted.projects).toHaveLength(4);
+    expect(res.extracted.projects.map((p) => p.name)).toEqual([
+      'VaultSync',
+      'FlowBench',
+      'EdgeCache',
+      'QueryLens',
+    ]);
+    expect(res.extracted.projects[0]?.description).toContain('Encrypted environment variable syncing CLI');
+    expect(res.extracted.projects[0]?.techStack).toEqual(
+      expect.arrayContaining(['TypeScript', 'Express.js', 'MongoDB']),
+    );
+    expect(res.extracted.projects[0]?.url).toBe('https://github.com/devanshrao/vaultsync');
+    expect(res.extracted.projects[1]?.techStack).toEqual(
+      expect.arrayContaining(['Python', 'FastAPI', 'PostgreSQL']),
+    );
+    expect(res.extracted.projects[2]?.techStack).toEqual(
+      expect.arrayContaining(['Go', 'Redis', 'Docker']),
+    );
+    expect(res.extracted.projects[3]?.techStack).toEqual(
+      expect.arrayContaining(['React', 'Node.js', 'GraphQL']),
+    );
+  });
+
+  it('extracts 3 positioned PDF projects even when headers carry right-aligned dates instead of GitHub badges', async () => {
+    const blocks: SyntheticTextBlock[] = [
+      { text: 'Nikhil Verma', x: 40, y: 745 },
+      { text: 'nikhil@example.in', x: 40, y: 730 },
+      { text: 'PROJECTS', x: 40, y: 700 },
+      { text: 'FinLedger - Reconciliation API', x: 40, y: 682 },
+      { text: 'Jan 2025 - Mar 2025', x: 470, y: 682 },
+      { text: '- Built idempotent ledger postings with PostgreSQL transactions.', x: 48, y: 668 },
+      { text: 'Tech Stack: TypeScript, Node.js, PostgreSQL', x: 48, y: 654 },
+      { text: 'QueuePilot', x: 40, y: 632 },
+      { text: 'Oct 2024 - Dec 2024', x: 470, y: 632 },
+      { text: '- Implemented dead-letter queue replay worker using Redis Streams.', x: 48, y: 618 },
+      { text: 'Stack: Go, Redis, Docker', x: 48, y: 604 },
+      { text: 'DocuQuery', x: 40, y: 582 },
+      { text: 'Jul 2024 - Sep 2024', x: 470, y: 582 },
+      { text: '- Built semantic PDF search API using Python and FastAPI.', x: 48, y: 568 },
+    ];
+
+    const annots: SyntheticLinkAnnot[] = [
+      { rect: [40, 631, 110, 642], url: 'https://github.com/nikhil/queuepilot' },
+    ];
+
+    const pdfBuf = buildPositionedPdfBuffer(blocks, annots);
+    const { parsed } = await parseResumePdfBuffer(pdfBuf);
+
+    expect(parsed.extracted.projects).toHaveLength(3);
+    expect(parsed.extracted.projects.map((p) => p.name)).toEqual([
+      'FinLedger',
+      'QueuePilot',
+      'DocuQuery',
+    ]);
+    expect(parsed.extracted.projects[0]?.description).toBe('Reconciliation API');
+    expect(parsed.extracted.projects[1]?.url).toBe('https://github.com/nikhil/queuepilot');
+    expect(parsed.extracted.projects[1]?.techStack).toEqual(
+      expect.arrayContaining(['Go', 'Redis', 'Docker']),
+    );
+    expect(parsed.extracted.projects[2]?.techStack).toEqual(
+      expect.arrayContaining(['Python', 'FastAPI']),
+    );
+  });
 });

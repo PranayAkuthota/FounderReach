@@ -229,7 +229,17 @@ export function ProfilePage() {
           skills: mergedSkills,
           interests: mergedInterests,
           pastCompanies: ex.pastCompanies.length > 0 ? ex.pastCompanies : prev.pastCompanies,
-          projects: ex.projects.length > 0 ? ex.projects : prev.projects,
+          projects: (() => {
+            if (ex.projects.length === 0) return prev.projects;
+            const extractedNames = new Set(
+              ex.projects.map((proj) => proj.name.trim().toLowerCase()).filter(Boolean),
+            );
+            const preservedManual = prev.projects.filter((proj) => {
+              const key = proj.name.trim().toLowerCase();
+              return key.length > 0 && !extractedNames.has(key);
+            });
+            return [...ex.projects, ...preservedManual].slice(0, 20);
+          })(),
           linkedinUrl: ex.linkedinUrl ?? prev.linkedinUrl,
           githubUrl: ex.githubUrl ?? prev.githubUrl,
           portfolioUrl: ex.portfolioUrl ?? prev.portfolioUrl,

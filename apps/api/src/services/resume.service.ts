@@ -40,6 +40,7 @@ export interface ParsedPdfLine {
   text: string;
   rightColumn?: string;
   urls: string[];
+  precededByGap?: boolean;
 }
 
 interface PositionedSpan {
@@ -213,8 +214,12 @@ const MONTH_EXPANSIONS: Record<string, string> = {
 const DATE_RANGE_RE =
   /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+\d{4}|\d{4})\s*[-–—to]+\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+\d{4}|\d{4}|Present|Current|Ongoing)\b/i;
 
-const TECH_STACK_PREFIX_RE = /^(?:tech(?:nology)?\s*stack|technologies|tools|stack|built with)\s*:\s*/i;
-const BULLET_PREFIX_RE = /^(?:[•◦▪▫‣]|-\s+|\*\s+)/;
+const TECH_STACK_PREFIX_RE =
+  /^(?:tech(?:nology|nologies)?\s*(?:stack|used)?|tools(?:\s*(?:&|and)\s*technologies)?|stack|built\s+with|made\s+with|frameworks?(?:\s*(?:&|and)\s*tools)?|skills\s+used|environment)\s*(?::|—|–|-|\|)\s*/i;
+const BULLET_PREFIX_RE = /^(?:[•◦▪▫‣▸▹●○◆◇■□➤➢➣✓✔]|-\s+|\*\s+)/;
+const NUMBERED_PROJECT_PREFIX_RE = /^(?:(?:project\s*)?\d{1,2}[.)]\s+|project\s+\d{1,2}\s*[:-]\s*)/i;
+const LINK_SUBLINE_RE =
+  /^(?:github(?:\s+link|\s+repo(?:sitory)?)?|repo(?:sitory)?|source(?:\s+code)?|live(?:\s+demo|\s+link|\s+url)?|demo|deployed(?:\s+link|\s+url)?|deployment|website|url|link)\s*(?::|—|–|-|\|)?\s*(?:https?:\/\/\S+)?$/i;
 
 const ROLE_HINT_RE =
   /\b(intern|developer|engineer|architect|lead|manager|analyst|consultant|scientist|fellow|researcher|associate|designer|sde|swe)\b/i;
@@ -231,10 +236,17 @@ const SECTION_HEADINGS: Array<[string, RegExp]> = [
   ['summary', /^(summary|profile|about|objective|professional summary|executive summary)\s*:?$/i],
   ['education', /^(education|academic background|academics|educational qualifications?)\s*:?$/i],
   ['experience', /^(experience|work experience|professional experience|employment|internships?|career history)\s*:?$/i],
-  ['projects', /^(projects?|key projects?|selected projects?|academic projects?|personal projects?)\s*:?$/i],
+  [
+    'projects',
+    /^(?:technical\s+projects?|engineering\s+projects?|notable\s+projects?|open[\s-]+source(?:\s+projects?)?|capstone\s+projects?|course\s+projects?|major\s+projects?|projects?\s*(?:&|and)\s*(?:open[\s-]+source|research|work)|key\s+projects?|selected\s+projects?|academic\s+projects?|personal\s+projects?|projects?)\s*:?$/i,
+  ],
   ['skills', /^(skills|technical skills|core competencies|tech stack|technologies|skills\s*&\s*tools)\s*:?$/i],
   ['achievements', /^(achievements|honors|awards|accomplishments|extracurriculars?)\s*:?$/i],
   ['interests', /^(interests|areas of interest|domain interests)\s*:?$/i],
+  [
+    'other',
+    /^(?:certifications?|licenses?(?:\s*(?:&|and)\s*certifications?)?|publications?|research\s+publications?|relevant\s+coursework|coursework|positions?\s+of\s+responsibility|leadership(?:\s*(?:&|and)\s*activities)?|co-curriculars?|volunteer(?:ing)?(?:\s+experience)?|activities|references|languages?(?:\s+known)?|hackathons?(?:\s*(?:&|and)\s*competitions?)?)\s*:?$/i,
+  ],
 ];
 
 export function validatePdfBuffer(buffer: Buffer): void {
@@ -253,6 +265,14 @@ export function validatePdfBuffer(buffer: Buffer): void {
 
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesSkillToken(text: string, skill: string): boolean {
+  const pattern = new RegExp(
+    `(^|[^a-zA-Z0-9+#.])${escapeRegExp(skill)}(?=$|[^a-zA-Z0-9+#.]|\\.(?:\\s|$))`,
+    'i',
+  );
+  return pattern.test(text);
 }
 
 function normalizeUrlList(urls: string[]): string[] {
@@ -456,7 +476,7 @@ export async function extractPdfLayout(buffer: Buffer): Promise<{
       if (spans.length === 0) return '';
 
       const gutterX = detectSidebarGutter(spans);
-      let rows: PositionedSpan[][] = [];
+      let columnGroups: PositionedSpan[][][] = [];
 
       if (gutterX !== null) {
         const rightCandidates = spans.filter((s) => s.x >= gutterX - 4);
@@ -470,21 +490,27 @@ export async function extractPdfLayout(buffer: Buffer): Promise<{
         const headerSpans = spans.filter((s) => headerSet.has(s));
         const leftSpans = spans.filter((s) => !headerSet.has(s) && s.x + s.w <= gutterX + 4);
         const rightSpans = spans.filter((s) => !headerSet.has(s) && s.x >= gutterX - 4);
-        rows = [
-          ...groupSpansIntoRows(headerSpans),
-          ...groupSpansIntoRows(leftSpans),
-          ...groupSpansIntoRows(rightSpans),
+        columnGroups = [
+          groupSpansIntoRows(headerSpans),
+          groupSpansIntoRows(leftSpans),
+          groupSpansIntoRows(rightSpans),
         ];
       } else {
-        rows = groupSpansIntoRows(spans);
+        columnGroups = [groupSpansIntoRows(spans)];
       }
 
       const renderedLines: string[] = [];
-      for (const row of rows) {
-        const line = buildParsedLine(row, annotations);
-        if (line) {
-          pageLines.push(line);
+      for (const rows of columnGroups) {
+        let prevY: number | null = null;
+        for (const row of rows) {
+          const line = buildParsedLine(row, annotations);
+          if (!line) continue;
+          const rowY = row.reduce((sum, s) => sum + s.y, 0) / row.length;
+          const rowH = Math.max(...row.map((s) => s.h || 10), 10);
+          const precededByGap = prevY !== null && prevY - rowY > rowH * 1.45;
+          pageLines.push(precededByGap ? { ...line, precededByGap: true } : line);
           renderedLines.push(line.rightColumn ? `${line.text}\t${line.rightColumn}` : line.text);
+          prevY = rowY;
         }
       }
       return renderedLines.join('\n');
@@ -506,22 +532,38 @@ export async function extractPdfLayout(buffer: Buffer): Promise<{
 }
 
 function rawTextToParsedLines(rawText: string): ParsedPdfLine[] {
-  return rawText
-    .split(/\r?\n/)
-    .map((raw) => raw.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const cols = line.split(/\t|\s{3,}/).map((c) => c.trim()).filter(Boolean);
-      const urls = normalizeUrlList(line.match(/https?:\/\/[^\s)>,]+/gi) ?? []);
-      if (cols.length >= 2) {
-        return {
-          text: cols.slice(0, -1).join(' '),
-          rightColumn: cols[cols.length - 1],
-          urls,
-        };
-      }
-      return { text: line, urls };
-    });
+  const out: ParsedPdfLine[] = [];
+  let sawBlankLine = false;
+
+  for (const raw of rawText.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) {
+      if (out.length > 0) sawBlankLine = true;
+      continue;
+    }
+
+    const cols = line
+      .split(/\t|\s{3,}/)
+      .map((c) => c.trim())
+      .filter(Boolean);
+    const urls = normalizeUrlList(line.match(/https?:\/\/[^\s)>,]+/gi) ?? []);
+    const parsed: ParsedPdfLine =
+      cols.length >= 2
+        ? {
+            text: cols.slice(0, -1).join(' '),
+            rightColumn: cols[cols.length - 1],
+            urls,
+          }
+        : { text: line, urls };
+
+    if (sawBlankLine) {
+      parsed.precededByGap = true;
+      sawBlankLine = false;
+    }
+    out.push(parsed);
+  }
+
+  return out;
 }
 
 function splitSectionsStructured(lines: ParsedPdfLine[]): Record<string, ParsedPdfLine[]> {
@@ -529,9 +571,15 @@ function splitSectionsStructured(lines: ParsedPdfLine[]): Record<string, ParsedP
   let current = 'header';
 
   for (const line of lines) {
-    const clean = line.text.trim();
+    const clean = line.text
+      .trim()
+      .replace(/^[-–—=|•\s]+|[-–—=|\s]+$/g, '')
+      .trim();
     const matched = SECTION_HEADINGS.find(([, re]) => re.test(clean));
-    if (matched && !line.rightColumn) {
+    const hasMeaningfulRightCol = Boolean(
+      line.rightColumn && !/^[-–—_=|\s]+$/.test(line.rightColumn.trim()),
+    );
+    if (matched && !hasMeaningfulRightCol) {
       current = matched[0];
       if (!sections[current]) sections[current] = [];
       continue;
@@ -590,8 +638,7 @@ function extractSkills(lines: ParsedPdfLine[], skillLines: ParsedPdfLine[]): Ext
       if (hasInSkills) recordSkill(skill);
       continue;
     }
-    const pattern = new RegExp(`(^|[^a-zA-Z0-9+#.])${escapeRegExp(skill)}([^a-zA-Z0-9+#.]|$)`, 'i');
-    if (pattern.test(fullText)) {
+    if (matchesSkillToken(fullText, skill)) {
       recordSkill(skill);
     }
   }
@@ -872,22 +919,96 @@ function stripTrailingLinkBadge(text: string): string {
     .trim();
 }
 
-function isProjectHeaderLine(line: ParsedPdfLine): boolean {
+interface ProjectBlockState {
+  header: ParsedPdfLine;
+  descriptionLines: string[];
+  bullets: string[];
+  techStackLines: string[];
+  urls: string[];
+  sawTechStack: boolean;
+}
+
+const ACTION_PROSE_START_RE =
+  /^(?:built|engineered|developed|designed|implemented|created|architected|integrated|reduced|improved|achieved|deployed|configured|utilized|used|optimized|managed|collaborated|automated|maintained|tested)\s+(?:a|an|the|scalable|modular|restful|end-to-end|high-throughput|multi-tenant|\d+)\b/i;
+
+function hasExplicitProjectSeparator(textWithoutUrls: string): boolean {
+  const cleaned = textWithoutUrls.replace(NUMBERED_PROJECT_PREFIX_RE, '').trim();
+  return (
+    /\s+(?:—|–|\||-)\s+/.test(cleaned) ||
+    /^[^:]{2,55}:\s+\S/.test(cleaned) ||
+    /^[^—–]{2,55}[—–]\S/.test(cleaned)
+  );
+}
+
+function isRightColumnProjectMeta(rightColumn?: string): boolean {
+  if (!rightColumn) return false;
+  const rc = rightColumn.trim();
+  if (!rc) return false;
+  if (/^(?:GitHub|Repo(?:sitory)?|Live(?:\s+Demo)?|Demo|Link|Website|Source|Code|https?:\/\/)/i.test(rc)) {
+    return true;
+  }
+  if (
+    DATE_RANGE_RE.test(rc) ||
+    /^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+\d{4}$/i.test(rc) ||
+    /^(?:19|20)\d{2}$/.test(rc)
+  ) {
+    return true;
+  }
+  // Right column holds subtitle or tech stack summary alongside title
+  return rc.length >= 3 && !/[.!?]$/.test(rc);
+}
+
+function isStandaloneTitleCandidate(stripped: string): boolean {
+  if (stripped.length < 2 || stripped.length > 85) return false;
+  if (!/^[A-Z0-9]/.test(stripped)) return false;
+  if (/[.!?,;:]$/.test(stripped)) return false;
+  if (ACTION_PROSE_START_RE.test(stripped)) return false;
+  const words = stripped.split(/\s+/);
+  return words.length <= 8;
+}
+
+function isProjectHeaderLine(line: ParsedPdfLine, active?: ProjectBlockState): boolean {
   const clean = line.text.trim();
   if (!clean || BULLET_PREFIX_RE.test(clean) || TECH_STACK_PREFIX_RE.test(clean)) return false;
+  if (LINK_SUBLINE_RE.test(clean)) return false;
 
-  const stripped = stripTrailingLinkBadge(clean);
-  if (/[.!?]$/.test(stripped) && !line.rightColumn && !/\s+(?:—|–|\||:|-)\s+/.test(stripped)) {
+  const textNoUrls = clean.replace(/https?:\/\/[^\s)>,]+/gi, '').trim();
+  const stripped = stripTrailingLinkBadge(textNoUrls);
+  if (!stripped) return false;
+
+  const hasNumberedPrefix = NUMBERED_PROJECT_PREFIX_RE.test(clean);
+  if (/^\s*[a-z]/.test(stripped) && !hasNumberedPrefix) return false;
+
+  const hasTitleSep = hasExplicitProjectSeparator(stripped);
+  const hasRightMeta = isRightColumnProjectMeta(line.rightColumn);
+  const hasProjectUrl = line.urls.length > 0;
+  const hasParenTag = /^[^()]{2,60}\([^()]{2,80}\)$/.test(
+    stripped.replace(NUMBERED_PROJECT_PREFIX_RE, '').trim(),
+  );
+
+  // Reject prose sentences unless they carry an explicit separator/link/number
+  if (/[.!?]$/.test(stripped) && !hasTitleSep && !hasRightMeta && !hasProjectUrl && !hasNumberedPrefix) {
     return false;
   }
-  if (/^\s*[a-z]/.test(stripped)) return false;
 
-  const hasTitleSep = /\s+(?:—|–|\||:|-)\s+/.test(stripped);
-  const hasRightLink = Boolean(
-    line.rightColumn && /^(?:GitHub|Repo|Live|Demo|Link|Website|https?:\/\/)/i.test(line.rightColumn),
-  );
-  const hasProjectUrl = line.urls.length > 0;
-  return hasTitleSep || hasRightLink || hasProjectUrl;
+  if (hasNumberedPrefix || hasTitleSep || hasRightMeta || hasProjectUrl || hasParenTag) {
+    return true;
+  }
+
+  // Standalone title line (no separator or URL) when starting section, after blank gap/Tech Stack,
+  // or after a previous project's completed bullet sentence.
+  if (isStandaloneTitleCandidate(stripped)) {
+    if (!active) return true;
+    if (active.sawTechStack || line.precededByGap) return true;
+    if (active.bullets.length > 0) {
+      const lastBullet = active.bullets[active.bullets.length - 1] ?? '';
+      if (/[.!?\])]$/.test(lastBullet.trim()) && stripped.split(/\s+/).length <= 7) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 function parseTechStackLine(text: string): string[] {
@@ -907,27 +1028,81 @@ function parseTechStackLine(text: string): string[] {
   return Array.from(canonical.values());
 }
 
+function looksLikeTechList(text: string): boolean {
+  const clean = text.trim();
+  if (!clean || clean.length > 140) return false;
+  const tokens = clean
+    .split(/[,|•/]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) return false;
+  const knownMatches = tokens.filter((tok) =>
+    KNOWN_SKILLS.some((k) => k.toLowerCase() === tok.toLowerCase()),
+  ).length;
+  return knownMatches >= 1 && (tokens.length === 1 || knownMatches >= Math.ceil(tokens.length * 0.4));
+}
+
+function stripRightDateAndLinkLabels(rightCol: string): string {
+  return rightCol
+    .replace(DATE_RANGE_RE, '')
+    .replace(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\s+\d{4}\b/gi, '')
+    .replace(/\b(?:19|20)\d{2}\b/g, '')
+    .replace(/https?:\/\/[^\s)>,]+/gi, '')
+    .replace(/\b(?:GitHub|Repo(?:sitory)?|Live(?:\s+Demo)?|Demo|Link|Website|Source|Code)\b/gi, '')
+    .replace(/^[\s|—–:,-]+|[\s|—–:,-]+$/g, '')
+    .trim();
+}
+
+function splitProjectTitleAndSubtitle(cleanHeader: string): { name: string; inlineDesc: string } {
+  // 1. Spaced separators: "Name — Description", "Name | Description", "Name - Description"
+  if (/\s+(?:—|–|\||-)\s+/.test(cleanHeader)) {
+    const parts = cleanHeader.split(/\s+(?:—|–|\||-)\s+/);
+    return {
+      name: (parts[0] ?? cleanHeader).trim(),
+      inlineDesc: parts.slice(1).join(' — ').trim(),
+    };
+  }
+  // 2. Colon after short project name: "OrderGuard: Inventory Consistency Engine"
+  const colonMatch = cleanHeader.match(/^([^:]{2,55}):\s+(.+)$/);
+  if (colonMatch?.[1] && colonMatch[2]) {
+    return { name: colonMatch[1].trim(), inlineDesc: colonMatch[2].trim() };
+  }
+  // 3. Unspaced em-dash or en-dash
+  const dashMatch = cleanHeader.match(/^([^—–]{2,55})[—–](.+)$/);
+  if (dashMatch?.[1] && dashMatch[2]) {
+    return { name: dashMatch[1].trim(), inlineDesc: dashMatch[2].trim() };
+  }
+  return { name: cleanHeader.trim(), inlineDesc: '' };
+}
+
 function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[] {
   if (projectLines.length === 0) return [];
 
-  interface ProjectBlock {
-    header: ParsedPdfLine;
-    bullets: string[];
-    techStackLines: string[];
-    urls: string[];
-  }
-
-  const blocks: ProjectBlock[] = [];
+  const blocks: ProjectBlockState[] = [];
 
   for (const line of projectLines) {
     const text = line.text.trim();
     if (!text) continue;
 
+    const lineAllUrls = normalizeUrlList([
+      ...line.urls,
+      ...(lineCombinedText(line).match(/https?:\/\/[^\s)>,]+/gi) ?? []),
+    ]);
+
+    if (LINK_SUBLINE_RE.test(text)) {
+      const active = blocks[blocks.length - 1];
+      if (active) {
+        active.urls.push(...lineAllUrls);
+      }
+      continue;
+    }
+
     if (TECH_STACK_PREFIX_RE.test(text)) {
       const active = blocks[blocks.length - 1];
       if (active) {
         active.techStackLines.push(text);
-        active.urls.push(...line.urls);
+        active.sawTechStack = true;
+        active.urls.push(...lineAllUrls);
       }
       continue;
     }
@@ -936,52 +1111,99 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
       const active = blocks[blocks.length - 1];
       if (active) {
         active.bullets.push(text.replace(BULLET_PREFIX_RE, '').trim());
-        active.urls.push(...line.urls);
+        active.urls.push(...lineAllUrls);
       }
       continue;
     }
 
-    if (isProjectHeaderLine(line)) {
+    const active = blocks[blocks.length - 1];
+    if (isProjectHeaderLine(line, active)) {
       blocks.push({
         header: line,
+        descriptionLines: [],
         bullets: [],
         techStackLines: [],
-        urls: [...line.urls],
+        urls: [...lineAllUrls],
+        sawTechStack: false,
       });
       continue;
     }
 
-    // Wrapped continuation line belonging to previous bullet or description (NEVER a new project)
-    const active = blocks[blocks.length - 1];
     if (active) {
       if (active.bullets.length > 0) {
         const lastIdx = active.bullets.length - 1;
         active.bullets[lastIdx] = mergeHyphenatedWrap(active.bullets[lastIdx]!, text);
-      } else {
-        active.header = {
-          ...active.header,
-          text: mergeHyphenatedWrap(active.header.text, text),
-        };
+      } else if (!active.sawTechStack) {
+        if (active.descriptionLines.length > 0) {
+          const lastDescIdx = active.descriptionLines.length - 1;
+          const prevDesc = active.descriptionLines[lastDescIdx]!;
+          if (!/[.!?]$/.test(prevDesc.trim()) || /^[a-z]/.test(text)) {
+            active.descriptionLines[lastDescIdx] = mergeHyphenatedWrap(prevDesc, text);
+          } else {
+            active.descriptionLines.push(text);
+          }
+        } else {
+          active.descriptionLines.push(text);
+        }
       }
-      active.urls.push(...line.urls);
+      active.urls.push(...lineAllUrls);
     }
   }
 
   const items: ProjectItem[] = [];
   for (const block of blocks) {
     const cleanHeader = stripTrailingLinkBadge(
-      block.header.text.replace(/https?:\/\/[^\s)>,]+/gi, '').trim(),
+      block.header.text
+        .replace(/https?:\/\/[^\s)>,]+/gi, '')
+        .replace(NUMBERED_PROJECT_PREFIX_RE, '')
+        .trim(),
     );
 
-    const sepParts = cleanHeader.split(/\s+(?:—|–|\||:|-)\s+/);
-    const name = (sepParts[0] ?? cleanHeader).trim().slice(0, 120);
+    const { name: rawName, inlineDesc } = splitProjectTitleAndSubtitle(cleanHeader);
+    let name = rawName;
+    const parenTechs: string[] = [];
+
+    const parenMatch = name.match(/^([^()]{2,80})\(([^()]{2,80})\)$/);
+    if (parenMatch?.[1] && parenMatch[2]) {
+      const inside = parenMatch[2].trim();
+      if (looksLikeTechList(inside)) {
+        name = parenMatch[1].trim();
+        parenTechs.push(...parseTechStackLine(inside));
+      } else if (DATE_RANGE_RE.test(inside) || /^(?:19|20)\d{2}$/.test(inside)) {
+        name = parenMatch[1].trim();
+      }
+    }
+
+    name = name.slice(0, 120);
     if (name.length < 2) continue;
 
-    const description = sepParts.slice(1).join(' — ').trim().slice(0, 1500);
+    const rightClean = block.header.rightColumn
+      ? stripRightDateAndLinkLabels(block.header.rightColumn)
+      : '';
+    const rightTechs: string[] = [];
+    let rightDesc = '';
+    if (rightClean) {
+      if (looksLikeTechList(rightClean)) {
+        rightTechs.push(...parseTechStackLine(rightClean));
+      } else {
+        rightDesc = rightClean;
+      }
+    }
+
+    const descriptionParts = [
+      inlineDesc || rightDesc,
+      ...block.descriptionLines,
+    ]
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const description = descriptionParts.join(' ').slice(0, 1500);
 
     let techStack: string[] = [];
-    if (block.techStackLines.length > 0) {
+    if (block.techStackLines.length > 0 || parenTechs.length > 0 || rightTechs.length > 0) {
       const stackSet = new Map<string, string>();
+      for (const item of [...parenTechs, ...rightTechs]) {
+        stackSet.set(item.toLowerCase(), item);
+      }
       for (const sLine of block.techStackLines) {
         for (const item of parseTechStackLine(sLine)) {
           stackSet.set(item.toLowerCase(), item);
@@ -989,18 +1211,24 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
       }
       techStack = Array.from(stackSet.values());
     } else {
-      const blockText = [cleanHeader, ...block.bullets].join(' ');
-      techStack = KNOWN_SKILLS.filter(
-        (skill) =>
-          skill !== 'C' &&
-          new RegExp(`(^|[^a-zA-Z0-9+#.])${escapeRegExp(skill)}([^a-zA-Z0-9+#.]|$)`, 'i').test(blockText),
-      );
+      const blockText = [cleanHeader, description, ...block.bullets].join(' ');
+      const inferredSet = new Map<string, string>();
+      for (const skill of KNOWN_SKILLS) {
+        if (skill === 'C' || skill === 'Express') continue;
+        if (matchesSkillToken(blockText, skill)) {
+          const canonical = canonicalizeSkillName(skill);
+          if (canonical) inferredSet.set(canonical.toLowerCase(), canonical);
+        }
+      }
+      techStack = Array.from(inferredSet.values());
     }
 
     // Extract ONLY URLs genuinely present in PDF link annotations or inline text
     const blockUrls = normalizeUrlList(block.urls);
     const projectUrl =
-      blockUrls.find((u) => !/^mailto:/i.test(u) && !/linkedin\.com/i.test(u)) ?? '';
+      blockUrls.find((u) => /github\.com/i.test(u)) ??
+      blockUrls.find((u) => !/^mailto:/i.test(u) && !/linkedin\.com/i.test(u)) ??
+      '';
 
     items.push({
       name,
@@ -1010,7 +1238,7 @@ function extractProjectsStructured(projectLines: ParsedPdfLine[]): ProjectItem[]
       highlights: block.bullets.map((b) => b.slice(0, 400)),
     });
 
-    if (items.length >= 6) break;
+    if (items.length >= 20) break;
   }
 
   return items;
